@@ -10,6 +10,7 @@ export function initRoleShop(getInitData:()=>string, getLocale:()=>string, refre
  let pending:AbortController|null=null, wallet:Wallet|null=null, catalog:ShopRole[]=[], busy=false;
  const text=(uk:string,en:string)=>getLocale()==='en'?en:uk;
  const status=document.querySelector<HTMLElement>('#role-status')!;
+ const sort=document.querySelector<HTMLSelectElement>('#role-sort-price')!;
  const errors:Record<string,()=>string>={
  'telegram-auth':()=>text('Увійдіть через Telegram.','Sign in with Telegram.'),
  'insufficient-funds':()=>text('Недостатньо JET.','Not enough JET.'),
@@ -23,12 +24,14 @@ export function initRoleShop(getInitData:()=>string, getLocale:()=>string, refre
   return data;
  }
  function render() {
-  const labels={title:text('Магазин ролей','Role shop'),balance:text('Баланс','Balance'),refresh:text('Оновити','Refresh'),history:text('Історія транзакцій (останні 50)','Transactions (latest 50)')};
+  const labels={title:text('Магазин ролей','Role shop'),balance:text('Баланс','Balance'),refresh:text('Оновити','Refresh'),history:text('Історія транзакцій (останні 50)','Transactions (latest 50)'),sort:text('Сортування за ціною','Sort by price')};
   closer.setAttribute('aria-label',text('Закрити','Close'));
   panel!.querySelectorAll<HTMLElement>('[data-role-label]').forEach(el=>el.textContent=labels[el.dataset.roleLabel as keyof typeof labels]);
   document.querySelector('#role-balance')!.textContent=wallet?String(wallet.balance):'—';
+  sort.options[0].textContent=text('Від дешевих до дорогих','Low to high');
+  sort.options[1].textContent=text('Від дорогих до дешевих','High to low');
   const list=document.querySelector('#role-catalog')!; list.replaceChildren();
-  for(const role of catalog) {
+  for(const role of [...catalog].sort((a,b)=>sort.value==='desc' ? b.price-a.price || a.id.localeCompare(b.id) : a.price-b.price || a.id.localeCompare(b.id))) {
    const row=document.createElement('article'); row.className='role-product';
    const name=document.createElement('div');
    name.append(createRoleBadge(role));
@@ -92,6 +95,7 @@ export function initRoleShop(getInitData:()=>string, getLocale:()=>string, refre
    status.textContent=errors[code]?.() || text('Не вдалося оновити. Натисніть «Оновити», щоб перевірити стан покупки.','Could not update. Refresh to check the purchase status.');
   } finally {clearTimeout(timeout);busy=false;pending=null;render();}
  }
+ document.getElementById('profile-role-edit')?.addEventListener('click',()=>panel.dispatchEvent(new Event('alexov:open-role-shop')),{signal:lifecycle.signal});
  panel.addEventListener('alexov:open-role-shop',()=>{
   if(panel.open)return;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';panel.showModal();closer.focus();void load();
   fetch('/api/shop/open',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Telegram-Init-Data':getInitData()},body:'{}',signal:lifecycle.signal})
@@ -99,10 +103,11 @@ export function initRoleShop(getInitData:()=>string, getLocale:()=>string, refre
  },{signal:lifecycle.signal});
  panel.addEventListener('keydown',event=>event.stopPropagation(),{signal:lifecycle.signal});
  closer.addEventListener('click',()=>panel.close(),{signal:lifecycle.signal});
- panel.addEventListener('close',()=>{pending?.abort();document.body.style.overflow=oldOverflow;document.getElementById('open-navigation-btn')?.focus();},{signal:lifecycle.signal});
+ panel.addEventListener('close',()=>{pending?.abort();document.body.style.overflow=oldOverflow;document.getElementById('profile-role-edit')?.focus();},{signal:lifecycle.signal});
  panel.addEventListener('click',event=>{if(event.target===panel){const r=panel.getBoundingClientRect();if(event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom)panel.close();}},{signal:lifecycle.signal});
  panel.addEventListener('click',event=>{const button=(event.target as Element).closest<HTMLButtonElement>('button[data-role-id]');if(button?.dataset.roleId) void load(button.dataset.roleId, button.dataset.action);},{signal:lifecycle.signal});
  document.querySelector('#role-refresh')?.addEventListener('click',()=>void load(),{signal:lifecycle.signal});
+ sort.addEventListener('change',render,{signal:lifecycle.signal});
  const observer=new MutationObserver(render);observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pending?.abort();else if(panel.open)void load();},{signal:lifecycle.signal});
  document.addEventListener('astro:before-swap',()=>{if(panel.open){panel.close();document.body.style.overflow=oldOverflow;}lifecycle.abort();pending?.abort();observer.disconnect();},{once:true});

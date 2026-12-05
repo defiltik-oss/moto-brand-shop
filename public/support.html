@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b12">
+  <title>Підтримати розробника — Alexov Shop</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, system-ui, sans-serif;
+      --page: #080b12; --glow: #30324b; --surface: #181d2cdd;
+      --text: #f8f9fc; --muted: #c4c9d5; --hint: #aeb9d2;
+      --border: #ffffff32; --subtle: #ffffff0d; --button: #f6f7ff;
+      --button-text: #10121b; --shadow: #0007;
+      background: var(--page); color: var(--text);
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --page: #e9edf5; --glow: #c9d5ec; --surface: #ffffffdf;
+      --text: #131a29; --muted: #43506a; --hint: #55637b;
+      --border: #1625422e; --subtle: #2437540b; --button: #18243b;
+      --button-text: #fff; --shadow: #1a29401f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100dvh; margin: 0; display: grid; place-items: center;
+      padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
+      background: radial-gradient(ellipse at 50% 8%, var(--glow), var(--page) 76%);
+    }
+    main {
+      width: min(100%, 27rem); padding: 1.4rem; border: 1px solid var(--border);
+      border-radius: 1.5rem; background: var(--surface);
+      box-shadow: inset 0 1px #ffffff36, 0 18px 46px var(--shadow);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
+    .languages { display: flex; padding: .2rem; gap: .15rem; border-radius: .8rem; border: 1px solid var(--border); background: var(--subtle); }
+    .languages button, #theme-toggle {
+      min-height: 2rem; width: auto; padding: .4rem .65rem; border: 1px solid transparent;
+      border-radius: .6rem; background: transparent; color: var(--muted);
+      cursor: pointer; font: 600 .76rem Inter, system-ui, sans-serif;
+    }
+    .languages button[aria-pressed="true"] { background: var(--button); color: var(--button-text); }
+    #theme-toggle { display: flex; align-items: center; gap: .4rem; border-color: var(--border); white-space: nowrap; }
+    #theme-icon { font-size: 1rem; line-height: 1; }
+    .eyebrow { margin: 0 0 .7rem; color: var(--hint); font: 600 .68rem ui-monospace, monospace; letter-spacing: .18em; }
+    h1 { margin: 0 0 .65rem; font-size: clamp(1.45rem, 6vw, 1.9rem); letter-spacing: -.04em; }
+    p { color: var(--muted); line-height: 1.55; }
+    .card { margin: 1.5rem 0; padding: 1.15rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--subtle); }
+    .card small { display: block; margin-bottom: .6rem; color: var(--hint); }
+    .number { display: block; color: var(--text); font: 600 clamp(1.05rem, 4.8vw, 1.35rem) ui-monospace, monospace; letter-spacing: .03em; user-select: all; }
+    #copy, a {
+      display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.8rem;
+      border-radius: .85rem; font: 600 .9rem Inter, system-ui, sans-serif;
+      cursor: pointer; text-decoration: none;
+    }
+    #copy { border: 0; color: var(--button-text); background: var(--button); }
+    button:focus-visible, a:focus-visible { outline: 2px solid #499cf9; outline-offset: 3px; }
+    a { margin-top: .65rem; border: 1px solid var(--border); color: var(--text); }
+    #status { min-height: 1.4rem; margin: .75rem 0 0; font-size: .8rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="toolbar">
+      <div class="languages" role="group" aria-label="Language" id="language-options">
+        <button type="button" data-lang="uk" aria-pressed="true">UA</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" id="theme-toggle"><span id="theme-icon" aria-hidden="true">☀</span><span data-text="theme">Світла тема</span></button>
+    </div>
+    <p class="eyebrow">ALEXOV / SUPPORT</p>
+    <h1 data-text="title">Підтримати розробника</h1>
+    <p data-text="description">Якщо хочете підтримати розвиток Alexov Shop, можете зробити добровільний переказ на картку розробника.</p>
+    <div class="card">
+      <small data-text="cardLabel">Номер картки для переказу</small>
+      <span class="number" id="card-number">5355 1770 9606 8479</span>
+    </div>
+    <button id="copy" type="button" data-text="copy">Скопіювати номер</button>
+    <a href="/" data-text="back">Повернутися в магазин</a>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const copy = {
+      uk: {
+        title: 'Підтримати розробника', description: 'Якщо хочете підтримати розвиток Alexov Shop, можете зробити добровільний переказ на картку розробника.',
+        cardLabel: 'Номер картки для переказу', copy: 'Скопіювати номер', back: 'Повернутися в магазин',
+        light: 'Світла тема', dark: 'Темна тема', copied: 'Номер картки скопійовано.', select: 'Виділіть номер вище, щоб скопіювати його.', language: 'Мова',
+      },
+      en: {
+        title: 'Support the developer', description: "If you'd like to support Alexov Shop, you can make a voluntary transfer to the developer's card.",
+        cardLabel: 'Card number for a transfer', copy: 'Copy card number', back: 'Back to shop',
+        light: 'Light theme', dark: 'Dark theme', copied: 'Card number copied.', select: 'Select the number above to copy it.', language: 'Language',
+      },
+    };
+    function stored(key) { try { return localStorage.getItem(key); } catch { return null; } }
+    function save(key, value) { try { localStorage.setItem(key, value); } catch {} }
+    let language = stored('alexov_support_lang') || stored('alexov_lang_v6') || 'uk';
+    if (!Object.hasOwn(copy, language)) language = 'uk';
+    let theme = stored('alexov_support_theme') || stored('alexov_theme_v5') || 'dark';
+    if (theme !== 'light') theme = 'dark';
+    let status = '';
+    function render() {
+      const words = copy[language];
+      document.documentElement.lang = language;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#e9edf5' : '#080b12';
+      document.title = words.title + ' — Alexov Shop';
+      for (const el of document.querySelectorAll('[data-text]')) el.textContent = el.dataset.text === 'theme' ? words[theme] : words[el.dataset.text];
+      document.getElementById('language-options').setAttribute('aria-label', words.language);
+      for (const button of document.querySelectorAll('[data-lang]')) button.setAttribute('aria-pressed', String(button.dataset.lang === language));
+      document.getElementById('theme-icon').textContent = theme === 'light' ? '☾' : '☀';
+      document.getElementById('status').textContent = status ? words[status] : '';
+    }
+    for (const button of document.querySelectorAll('[data-lang]')) button.addEventListener('click', () => {
+      language = button.dataset.lang; save('alexov_support_lang', language); render();
+    });
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      theme = theme === 'dark' ? 'light' : 'dark'; save('alexov_support_theme', theme); render();
+    });
+    document.getElementById('copy').addEventListener('click', async () => {
+      const number = document.getElementById('card-number').textContent.replace(/\s/g, '');
+      try { await navigator.clipboard.writeText(number); status = 'copied'; }
+      catch { status = 'select'; }
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

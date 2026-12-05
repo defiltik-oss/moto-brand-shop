@@ -1,4 +1,4 @@
-const SURFACES = '.glass, .glass-card, .glass-modal, .liquid-glass, .liquid-glass-elevated, .glass-sub, .liquid-pill, .apple-header, .apple-megamenu, .splash-mascot-card';
+const SURFACES = '.glass, .glass-card, .glass-modal, .liquid-glass, .liquid-glass-elevated, .glass-sub, .liquid-pill, .apple-header, .apple-megamenu, .splash-mascot-card, .shop-dock-panel, .toggle-switch, .btn-primary-glass';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const REFRACTIVE_INDEX = 1.46;
 const MAX_DISPLACEMENT = 24;
@@ -79,6 +79,10 @@ export function initGlass(): void {
   const ambient = document.querySelector<HTMLImageElement>('.shtorm-seamless-img');
   const liveBackdrop = /(?:Chrome|Chromium)\/\d+/.test(navigator.userAgent)
     && CSS.supports('backdrop-filter', 'url("#glass-lens")');
+  if (!liveBackdrop && !ambient) {
+    root.classList.add('glass-lite');
+    return;
+  }
   const canvas = document.createElement('canvas');
   const host = svgElement('svg', { width: 0, height: 0, 'aria-hidden': 'true', class: 'glass-definitions' });
   const defs = svgElement('defs', {});
@@ -181,7 +185,9 @@ export function initGlass(): void {
   }
 
   function schedule() {
-    if (!document.hidden && !events.signal.aborted && !scheduled) scheduled = requestAnimationFrame(update);
+    if (!document.hidden && !root.classList.contains('app-backgrounded') && !events.signal.aborted && !scheduled) {
+      scheduled = requestAnimationFrame(update);
+    }
   }
 
   const visibility = new IntersectionObserver((entries) => {
@@ -209,6 +215,8 @@ export function initGlass(): void {
     document.addEventListener('transitionend', schedule, {signal:events.signal});
   }
   const pause = () => {cancelAnimationFrame(scheduled);scheduled=0;};
+  document.addEventListener('alexov:deactivate', pause, {signal:events.signal});
+  document.addEventListener('alexov:activate', schedule, {signal:events.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else schedule();},{signal:events.signal});
   window.addEventListener('pagehide',pause,{signal:events.signal});
   window.addEventListener('pageshow',schedule,{signal:events.signal});

@@ -1,0 +1,7 @@
+---
+import Home from '../../src/pages/index.astro';
+import mascot from '../holiday-hero.webp';
+import Editor from '../HolidayEditor.astro';
+import Giveaway from '../DecemberRoulette.astro';
+---
+<Home mascot={mascot.src}><Giveaway slot="giveaway"/><Editor slot="editor"/></Home>

@@ -1,6 +1,6 @@
+import { VIDEOS } from './config';
 /**
  * Двомовна система Alexov Shop (Українська за замовчуванням + English).
- * Лічильник підписників суворо зафіксовано на значенні «6.52K».
  */
 export type Locale = 'uk' | 'en';
 
@@ -17,6 +17,9 @@ const UK_DICT: Record<string, string> = {
   'nav.media': 'YouTube',
   'nav.promo': 'Реклама',
   'nav.problems': 'Допомога',
+  'nav.home': 'Головна',
+  'nav.done': 'Готово',
+  'catalog.fullscreen': 'На весь екран',
   'nav.support': 'Допомога',
   'nav.about': 'Про нас',
   'nav.tuning': 'Тюнінг',
@@ -32,7 +35,7 @@ const UK_DICT: Record<string, string> = {
   'megamenu.col1Item2Sub': 'Вінілова серія · Немає в наявності',
   'megamenu.col1Item3': 'Перейти в каталог →',
   'megamenu.col2Title': '02 • МЕДІА ТА РЕКЛАМА',
-  'megamenu.col2Item1': 'Свіжі відео на YouTube (6.52K)',
+  'megamenu.col2Item1': 'Свіжі відео на YouTube',
   'megamenu.col2Item2': 'Реклама та PR-інтеграції',
   'megamenu.col2Item3': 'Офіційний Telegram-канал ↗',
   'megamenu.col3Title': '03 • ДОПОМОГА ТА ПРО НАС',
@@ -107,11 +110,16 @@ const UK_DICT: Record<string, string> = {
   'hero.title': 'Shape your ride style!',
   'hero.greeting':
     'Вітаємо в Alexov Shop! Лімітований фірмовий одяг, зносостійкі вінілові стікерпаки, свіжі стант-випуски на YouTube та рекламні інтеграції.',
+  'connection.title': 'Проблеми з відкриттям?',
+  'connection.message': 'Якщо застосунок не відкривається через домашній інтернет, спробуйте мобільний інтернет. Причину збою поки не встановлено.',
   'hero.ctaCatalog': 'Перейти в каталог',
   'hero.ctaVideo': 'Дивитись YouTube',
   'hero.ctaPromo': 'Реклама та PR',
-  'hero.stat1Value': '6.52K',
+  'hero.stat1Value': '≈6 520',
   'hero.stat1Label': 'Підписників YouTube',
+  'subscribers.edit': 'Редагувати кількість підписників',
+  'subscribers.cancel': 'Скасувати',
+  'subscribers.save': 'Зберегти',
   'hero.stat2Label': 'Оригінальний мерч',
   'hero.stat3Value': '1–2 дні',
   'hero.stat3Label': 'Відправка по Україні',
@@ -120,6 +128,7 @@ const UK_DICT: Record<string, string> = {
   'catalog.badge': '01 • КАТАЛОГ ТОВАРІВ',
   'catalog.title': 'Мерч, аксесуари та екіпірування',
   'catalog.subtitle': 'Лімітовані дропи зі швидкою доставкою Новою Поштою',
+  'catalog.designCustom': 'Створити свій макет',
   'catalog.comingSoon': 'Скоро в продажу',
   'catalog.outOfStock': 'Немає в наявності',
   'catalog.outOfStockBtn': 'Немає в наявності',
@@ -133,7 +142,7 @@ const UK_DICT: Record<string, string> = {
   'catalog.priceSoon': 'Ціна скоро',
   'catalog.buyBtn': 'Замовити',
   'product.scooter-shield-vst.title': 'Щиток на самокат «Vinnytsia Stunt Team»',
-  'product.scooter-shield-vst.category': 'АКСЕСУАРИ • ЗАХИСТ',
+  'product.scooter-shield-vst.category': 'АКСЕСУАРИ • ЩИТОК',
   'product.scooter-shield-vst.desc':
     'Фірмовий передній стант-щиток з логотипом Vinnytsia Stunt Team. Ударостійкий гнучкий пластик, стійкий до падінь та погодних умов. У комплекті стяжки для швидкого монтажу на кермо самоката чи електробайка.',
   'product.scooter-shield-vst.btnText': 'Замовити',
@@ -142,7 +151,8 @@ const UK_DICT: Record<string, string> = {
   'product.zip-hoodie.desc':
     'Ексклюзивна щільна оверсайз-зіпка Alexov Street Team преміальної якості. Фірмовий авторський принт на грудях та спині, металева блискавка.',
   'product.stickerpack.title': 'Фірмовий стікерпак',
-  'product.stickerpack.category': 'АКСЕСУАРИ • ЛИТИЙ ВІНІЛ З УФ-ЗАХИСТОМ',
+  'product.stickerpack.category': 'АКСЕСУАРИ • СТІКЕРИ',
+  'product.fardriver-keychain.category': 'АКСЕСУАРИ • БРЕЛОК',
   'product.stickerpack.desc':
     'Зносостійкий набір глянцевих вінілових наклейок Alexov Shop з ламінацією для електробайка, рами, маятника, шолома та техніки.',
 
@@ -155,14 +165,6 @@ const UK_DICT: Record<string, string> = {
   'youtube.playInline': 'Дивитись у плеєрі',
   'youtube.fullscreen': 'На весь екран',
   'youtube.watchOnYt': 'Відкрити в YouTube',
-  'video.v1.title': 'СТАНТ під ОНДА АНДАР по ГОРОДУ — НАКАТУЮ скіл',
-  'video.v1.badge': 'ВІДЕО #1 · НОВЕ',
-  'video.v2.title': "НЕВДАЛІ спроби ПОСТАВИТИ 12 O'clock на СУРОН УЛЬТРА — БЕКСТЕЙДЖ зйомок КЛІПУ",
-  'video.v2.badge': 'ВІДЕО #2 · ТОП',
-  'video.v3.title': 'СТАНТ по МІСТУ — ВПАВ в ОЗЕРО, БІЙКА з ДРУГОМ',
-  'video.v3.badge': 'ВІДЕО #3 · ВЛОГ',
-  'video.v4.title': 'ЧОМУ Я НАВЧИВСЯ в СТАНТІ за ЦЕЙ сезон — ПРОБИВ ПОКРИШКУ',
-  'video.v4.badge': 'ВІДЕО #4 · ОГЛЯД',
 
   // 03. Реклама та співпраця
   'promo.index': '03 / ПАРТНЕРСТВО ТА PR',
@@ -170,15 +172,15 @@ const UK_DICT: Record<string, string> = {
   'promo.title1': 'Рекламні інтеграції',
   'promo.title2': 'та медійне охоплення.',
   'promo.desc':
-    'Прямий вихід на активну аудиторію райдерів, власників електробайків та вуличної мото-культури в YouTube, Telegram та TikTok. Нативні огляди техніки, тест-драйви та довгострокові контракти.',
+    'Розміщуємо рекламу в Telegram-боті Alexov Shop. Оберіть формат для свого товару, бренду чи пропозиції.',
   'promo.ctaPrimary': 'Замовити рекламу (@Alexov_Manager)',
   'promo.ctaSecondary': 'Telegram-канал',
-  'promo.f1Title': 'Інтеграція на YouTube',
-  'promo.f1Desc': 'Прерол 60–90 сек або повноцінний сюжет у новому випуску.',
-  'promo.f2Title': 'Анонс у Telegram',
-  'promo.f2Desc': 'Закріплена публікація з прямими посиланнями для активної аудиторії.',
-  'promo.f3Title': 'Посів Shorts та TikTok',
-  'promo.f3Desc': 'Динамічні вертикальні ролики з високим органічним утриманням.',
+  'promo.f1Title': 'Публікація в стрічці бота',
+  'promo.f1Desc': 'Рекламний допис із фото, описом і посиланням.',
+  'promo.f2Title': 'Картка товару',
+  'promo.f2Desc': 'Окрема картка з фото, описом і посиланням на товар у каталозі Mini App.',
+  'promo.f3Title': 'Розсилка в боті',
+  'promo.f3Desc': 'Рекламне повідомлення з посиланням для підписників бота.',
   'promo.f4Tag': 'АУДИТОРІЯ',
   'promo.f4Title': 'Активне ком’юніті',
   'promo.f4Desc': 'Цільове ком’юніті райдерів без ботів та накрученого трафіку.',
@@ -241,11 +243,13 @@ const UK_DICT: Record<string, string> = {
   // Соцмережі
   'social.telegram.label': 'Telegram-канал',
   'social.telegram.sub': '@Alexov_Street_Team',
-  'social.tiktok.label': 'TikTok Акаунт',
-  'social.tiktok.sub': '@alexov777_official',
+  'social.instagram.label': 'Instagram Акаунт',
+  'social.instagram.sub': '@alexov_street_team',
   'social.youtube.label': 'YouTube-канал',
-  'social.youtube.sub': '6.52K підписників',
+  'social.youtube.sub': '≈6 520 підписників',
   'social.manager.label': 'Менеджер замовлень',
+  'social.news.label': 'Оновлення Alexov Shop',
+  'social.news.sub': '@Alexov_Shop_News',
   'social.manager.sub': '@Alexov_Manager',
 
   // Футер
@@ -254,17 +258,23 @@ const UK_DICT: Record<string, string> = {
   'footer.status': 'Усі сервіси активні',
   'footer.colNav': 'Навігація по сайту',
   'footer.colSocials': 'Офіційні ресурси',
+  'footer.winter': 'Зимовий сезон Alexov Street Team',
   'footer.rights': '© 2026 Alexov Shop. Усі права захищені.',
   'footer.up': 'НАГОРУ ↑',
+  'footer.yard': 'Нічний район',
 
   // Налаштування
   'settings.title': 'Параметри інтерфейсу',
+  'settings.configuration': 'Конфігурація',
+  'settings.closeLabel': 'Закрити налаштування',
   'settings.themeLabel': 'Кольорова схема',
-  'settings.themeDark': 'Темна OLED',
+  'settings.themeDark': 'Темна тема',
+  'settings.deepBlack': 'Глибокий чорний',
+  'settings.hideDock': 'Приховати нижню навігацію',
   'settings.themeLight': 'Світла тема',
   'settings.perfLabel': 'Графічний режим',
-  'settings.perfTitle': 'Режим продуктивності',
-  'settings.perfSub': 'Вимкни, щоб увімкнути «Рідке скло» з розмиттям і відблисками.',
+  'settings.perfTitle': 'Ефект рідкого скла',
+  'settings.perfSub': 'Розмиття фону та відблиски на панелях.',
   'settings.langLabel': 'Мова інтерфейсу',
   'settings.close': 'Готово',
 
@@ -298,6 +308,9 @@ const UK_DICT: Record<string, string> = {
   'jet.toastRef': '+100 JET нараховано за запрошення!',
   'terms.title': 'Політика користування',
   'order.fullName': 'Ім’я та прізвище',
+  'order.quantity': 'Кількість',
+  'order.perUnit': 'за одиницю',
+  'order.invalidQuantity': 'Вкажіть цілу кількість від 1, для якої можна обчислити суму.',
   'order.storageUnavailable': 'Сервіс замовлень тимчасово недоступний. Збережіть чек і повторіть надсилання пізніше. Не сплачуйте повторно.',
   'order.submitError': 'Не вдалося надіслати замовлення. Перевірте дані й спробуйте ще раз.',
   'order.confirm': 'Підтвердити замовлення',
@@ -308,6 +321,7 @@ const UK_DICT: Record<string, string> = {
   'jet.leaderboardTitle': 'Глобальний рейтинг райдерів',
   'jet.leaderboardEmpty': 'Список рейтингу поки порожній',
   'jet.leaderboardLoading': 'Завантаження рейтингу...',
+  'profile.rolesButton': 'Ролі',
   'jet.leaderboardBtn': 'Таблиця лідерів (Рейтинг)',
   'jet.leaderboardSub': 'Топ райдерів за балансом JET',
 };
@@ -325,6 +339,9 @@ const EN_DICT: Record<string, string> = {
   'nav.media': 'YouTube',
   'nav.promo': 'PR & Ads',
   'nav.problems': 'Support',
+  'nav.home': 'Home',
+  'nav.done': 'Done',
+  'catalog.fullscreen': 'View full screen',
   'nav.support': 'Support',
   'nav.about': 'About Us',
   'nav.tuning': 'Tuning',
@@ -340,7 +357,7 @@ const EN_DICT: Record<string, string> = {
   'megamenu.col1Item2Sub': 'UV Vinyl Series · Out of Stock',
   'megamenu.col1Item3': 'Go to Catalog →',
   'megamenu.col2Title': '02 • MEDIA & PR',
-  'megamenu.col2Item1': 'Latest YouTube Releases (6.52K)',
+  'megamenu.col2Item1': 'Latest YouTube Releases',
   'megamenu.col2Item2': 'PR & Brand Partnerships',
   'megamenu.col2Item3': 'Official Telegram Channel ↗',
   'megamenu.col3Title': '03 • SUPPORT & ABOUT US',
@@ -415,11 +432,16 @@ const EN_DICT: Record<string, string> = {
   'hero.title': 'Shape your ride style!',
   'hero.greeting':
     'Welcome to Alexov Shop! Limited streetwear apparel, durable UV vinyl sticker packs, new street stunt YouTube releases, and media partnerships.',
+  'connection.title': 'Having trouble opening the app?',
+  'connection.message': 'If the app does not open on your home internet connection, try mobile data. The cause has not been confirmed yet.',
   'hero.ctaCatalog': 'Explore Catalog',
   'hero.ctaVideo': 'Watch YouTube',
   'hero.ctaPromo': 'PR & Collabs',
-  'hero.stat1Value': '6.52K',
+  'hero.stat1Value': '≈6 520',
   'hero.stat1Label': 'YouTube Subscribers',
+  'subscribers.edit': 'Edit subscriber count',
+  'subscribers.cancel': 'Cancel',
+  'subscribers.save': 'Save',
   'hero.stat2Label': 'Authentic Merch',
   'hero.stat3Value': '1–2 Days',
   'hero.stat3Label': 'Fast Dispatch',
@@ -428,6 +450,7 @@ const EN_DICT: Record<string, string> = {
   'catalog.badge': '01 • OFFICIAL CATALOG',
   'catalog.title': 'Apparel, Accessories & Gear',
   'catalog.subtitle': 'Limited-edition drops with fast Nova Poshta delivery',
+  'catalog.designCustom': 'Design your plate',
   'catalog.comingSoon': 'Coming Soon',
   'catalog.outOfStock': 'Out of Stock',
   'catalog.outOfStockBtn': 'Out of Stock',
@@ -441,7 +464,7 @@ const EN_DICT: Record<string, string> = {
   'catalog.priceSoon': 'Price TBA',
   'catalog.buyBtn': 'Order Now',
   'product.scooter-shield-vst.title': 'Scooter Number Plate "Vinnytsia Stunt Team"',
-  'product.scooter-shield-vst.category': 'ACCESSORIES • PROTECTION',
+  'product.scooter-shield-vst.category': 'ACCESSORIES • SHIELD',
   'product.scooter-shield-vst.desc':
     'Signature front stunt plate with Vinnytsia Stunt Team branding. Heavy-duty flexible impact-resistant plastic with zip ties for handlebars.',
   'product.scooter-shield-vst.btnText': 'Order',
@@ -450,7 +473,8 @@ const EN_DICT: Record<string, string> = {
   'product.zip-hoodie.desc':
     'Exclusive heavyweight 420 GSM oversized zip hoodie by Alexov Street Team. Custom front and back screen print with heavy-duty metal hardware.',
   'product.stickerpack.title': 'Signature Sticker Pack',
-  'product.stickerpack.category': 'ACCESSORIES • UV-LAMINATED VINYL',
+  'product.stickerpack.category': 'ACCESSORIES • STICKERS',
+  'product.fardriver-keychain.category': 'ACCESSORIES • KEYCHAIN',
   'product.stickerpack.desc':
     'Weatherproof UV-laminated vinyl sticker pack designed for electric dirt bike frames, swingarms, battery covers, and helmets.',
 
@@ -463,14 +487,6 @@ const EN_DICT: Record<string, string> = {
   'youtube.playInline': 'Play in App',
   'youtube.fullscreen': 'Fullscreen',
   'youtube.watchOnYt': 'Open on YouTube',
-  'video.v1.title': 'CITY STUNT RIDE — LEVELING UP SKILLS',
-  'video.v1.badge': 'VIDEO #1 · NEW',
-  'video.v2.title': "12 O'CLOCK ATTEMPTS ON SUR-RON ULTRA — MUSIC VIDEO BACKSTAGE",
-  'video.v2.badge': 'VIDEO #2 · TOP',
-  'video.v3.title': 'STREET STUNT VLOG — FELL INTO A LAKE',
-  'video.v3.badge': 'VIDEO #3 · VLOG',
-  'video.v4.title': 'WHAT I LEARNED IN STUNT THIS SEASON — FLAT TIRE',
-  'video.v4.badge': 'VIDEO #4 · REVIEW',
 
   // 03. Promo
   'promo.index': '03 / PARTNERSHIPS & PR',
@@ -478,15 +494,15 @@ const EN_DICT: Record<string, string> = {
   'promo.title1': 'Brand Integrations',
   'promo.title2': '& Media Reach.',
   'promo.desc':
-    'Direct access to an active community of riders, EV enthusiasts, and street moto culture across YouTube, Telegram, and TikTok. Native gear reviews, test rides, and long-term ambassadorships.',
+    'Advertise in the Alexov Shop Telegram bot. Choose a placement for your product, brand, or offer.',
   'promo.ctaPrimary': 'Book Integration (@Alexov_Manager)',
   'promo.ctaSecondary': 'Telegram Channel',
-  'promo.f1Title': 'YouTube Integration',
-  'promo.f1Desc': '60–90s pre-roll or dedicated feature segment in a new release.',
-  'promo.f2Title': 'Telegram Announcement',
-  'promo.f2Desc': 'Pinned post with direct links for our core active community.',
-  'promo.f3Title': 'Shorts & TikTok Seeding',
-  'promo.f3Desc': 'High-retention vertical stunt clips with organic reach.',
+  'promo.f1Title': 'Bot feed post',
+  'promo.f1Desc': 'A sponsored post with an image, description, and link.',
+  'promo.f2Title': 'Product card',
+  'promo.f2Desc': 'A dedicated card with an image, description, and product link in the Mini App catalog.',
+  'promo.f3Title': 'Bot broadcast',
+  'promo.f3Desc': 'A sponsored message with a link sent to bot subscribers.',
   'promo.f4Tag': 'AUDIENCE',
   'promo.f4Title': 'Active Community',
   'promo.f4Desc': 'Authentic rider community with zero bots or fake traffic.',
@@ -548,11 +564,13 @@ const EN_DICT: Record<string, string> = {
   // Socials
   'social.telegram.label': 'Telegram Channel',
   'social.telegram.sub': '@Alexov_Street_Team',
-  'social.tiktok.label': 'TikTok Account',
-  'social.tiktok.sub': '@alexov777_official',
+  'social.instagram.label': 'Instagram Account',
+  'social.instagram.sub': '@alexov_street_team',
   'social.youtube.label': 'YouTube Channel',
-  'social.youtube.sub': '6.52K subscribers',
+  'social.youtube.sub': '≈6,520 subscribers',
   'social.manager.label': 'Order Manager',
+  'social.news.label': 'Alexov Shop updates',
+  'social.news.sub': '@Alexov_Shop_News',
   'social.manager.sub': '@Alexov_Manager',
 
   // Footer
@@ -561,17 +579,23 @@ const EN_DICT: Record<string, string> = {
   'footer.status': 'All Services Online',
   'footer.colNav': 'Site Navigation',
   'footer.colSocials': 'Official Channels',
+  'footer.winter': 'Alexov Street Team winter season',
   'footer.rights': '© 2026 Alexov Shop. All rights reserved.',
   'footer.up': 'TOP ↑',
+  'footer.yard': 'Night District',
 
   // Settings
   'settings.title': 'Interface Settings',
+  'settings.configuration': 'Configuration',
+  'settings.closeLabel': 'Close settings',
   'settings.themeLabel': 'Color Theme',
-  'settings.themeDark': 'Dark OLED',
+  'settings.themeDark': 'Dark theme',
+  'settings.deepBlack': 'Deep black',
+  'settings.hideDock': 'Hide bottom navigation',
   'settings.themeLight': 'Light Mode',
   'settings.perfLabel': 'Graphics Mode',
-  'settings.perfTitle': 'Performance Mode',
-  'settings.perfSub': 'Turn off to enable Liquid Glass blur and reflections.',
+  'settings.perfTitle': 'Liquid Glass Effect',
+  'settings.perfSub': 'Background blur and reflections on panels.',
   'settings.langLabel': 'Interface Language',
   'settings.close': 'Done',
 
@@ -605,6 +629,9 @@ const EN_DICT: Record<string, string> = {
   'jet.toastRef': '+100 JET awarded for referral!',
   'terms.title': 'Terms of Use',
   'order.fullName': 'First and last name',
+  'order.quantity': 'Quantity',
+  'order.perUnit': 'per item',
+  'order.invalidQuantity': 'Enter a whole quantity of at least 1 with a valid total.',
   'order.storageUnavailable': 'Order storage is temporarily unavailable. Keep your receipt and retry submission later. Do not pay again.',
   'order.submitError': 'The order could not be submitted. Check your details and try again.',
   'order.confirm': 'Confirm order',
@@ -615,9 +642,17 @@ const EN_DICT: Record<string, string> = {
   'jet.leaderboardTitle': 'Global Rider Leaderboard',
   'jet.leaderboardEmpty': 'Leaderboard is empty',
   'jet.leaderboardLoading': 'Loading leaderboard...',
+  'profile.rolesButton': 'Roles',
   'jet.leaderboardBtn': 'Leaderboard (Rankings)',
   'jet.leaderboardSub': 'Top riders by JET balance',
 };
+
+for (const video of VIDEOS) {
+  UK_DICT[`video.${video.id}.title`] = video.titleUk;
+  UK_DICT[`video.${video.id}.badge`] = video.badgeUk;
+  EN_DICT[`video.${video.id}.title`] = video.titleEn;
+  EN_DICT[`video.${video.id}.badge`] = video.badgeEn;
+}
 
 export const translations: Record<Locale, Record<string, string>> = {
   uk: UK_DICT,

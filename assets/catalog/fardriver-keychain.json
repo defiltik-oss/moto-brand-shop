@@ -1,0 +1,53 @@
+{
+  "id": "fardriver-keychain",
+  "title": "Брелок «FarDriver»",
+  "titleUk": "Брелок «FarDriver»",
+  "titleEn": "FarDriver keychain",
+  "categoryUk": "АКСЕСУАРИ • БРЕЛОКИ",
+  "categoryEn": "ACCESSORIES • KEYCHAINS",
+  "descriptionUk": "Брелок у формі контролера FarDriver. У чорному та білому кольорах. Для ключів, рюкзака або як подарунок власнику електропроєкту.",
+  "descriptionEn": "A keychain shaped like a FarDriver controller. Available in black and white. For your keys or backpack, or as a gift for an electric build owner.",
+  "image": "/images/products/fardriver-black-angle-clean.webp",
+  "gallery": [
+    "/images/products/fardriver-black-angle-clean.webp",
+    "/images/products/fardriver-white-angle-clean.webp"
+  ],
+  "colorVariants": [
+    {
+      "id": "black",
+      "nameUk": "Чорний",
+      "nameEn": "Black",
+      "colorCode": "#111111",
+      "image": "/images/products/fardriver-black-angle-clean.webp",
+      "photos": [
+        "/images/products/fardriver-black-angle-clean.webp",
+        "/images/products/fardriver-black-pins-clean.webp",
+        "/images/products/fardriver-black-ribs-clean.webp",
+        "/images/products/fardriver-black-side-clean.webp"
+      ]
+    },
+    {
+      "id": "white",
+      "nameUk": "Білий",
+      "nameEn": "White",
+      "colorCode": "#f5f5f0",
+      "image": "/images/products/fardriver-white-angle-clean.webp",
+      "photos": [
+        "/images/products/fardriver-white-angle-clean.webp",
+        "/images/products/fardriver-white-pins-clean.webp",
+        "/images/products/fardriver-white-ribs-clean.webp",
+        "/images/products/fardriver-white-side-clean.webp"
+      ]
+    }
+  ],
+  "managed": true,
+  "inStock": true,
+  "price": 130,
+  "priceUah": "130",
+  "statusType": "in_stock",
+  "statusBadgeUk": "В наявності",
+  "statusBadgeEn": "In stock",
+  "buttonTextUk": "Замовити",
+  "buttonTextEn": "Order",
+  "buttonAction": "order"
+}

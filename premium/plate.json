@@ -1,0 +1,50 @@
+{
+  "basePrice": 500,
+  "colors": {
+    "black": "#202023",
+    "white": "#fafafa"
+  },
+  "fonts": [
+    "Road Rage",
+    "Pirata One",
+    "Black Ops One",
+    "Racing Sans One",
+    "Russo One",
+    "Bungee",
+    "Nosifer",
+    "Metal Mania",
+    "Faster One",
+    "Creepster",
+    "Anton",
+    "Audiowide",
+    "Saira Stencil One",
+    "Graduate"
+  ],
+  "stickers": [
+    "Alpinestars",
+    "Astars",
+    "BMW",
+    "Formula 1",
+    "Fox Racing",
+    "Fox",
+    "Kugoo",
+    "Mercedes",
+    "Monster",
+    "Red Bull",
+    "Rockstar",
+    "Scream",
+    "Spider",
+    "SWAG",
+    "Cross",
+    "Fangs",
+    "Specter",
+    "Triple Stars",
+    "Chrome Star",
+    "Glitch Skull",
+    "Thorn Sigil",
+    "Smirk",
+    "Z",
+    "D",
+    "TP"
+  ]
+}

@@ -1,3 +1,5 @@
+import fardriverKeychain from '../../assets/catalog/fardriver-keychain.json';
+
 /**
  * Дані каталогу товарів Alexov Shop (підтримка UK / EN).
  * Порядок товарів:
@@ -46,8 +48,8 @@ export const PRODUCTS: ProductItem[] = [
     title: 'Щиток на самокат «Vinnytsia Stunt Team»',
     titleUk: 'Щиток на самокат «Vinnytsia Stunt Team»',
     titleEn: 'Scooter Number Plate "Vinnytsia Stunt Team"',
-    categoryUk: 'АКСЕСУАРИ • ЗАХИСТ',
-    categoryEn: 'ACCESSORIES • PROTECTION',
+    categoryUk: 'АКСЕСУАРИ • ЩИТОК',
+    categoryEn: 'ACCESSORIES • SHIELD',
     descriptionUk:
       'Фірмовий передній стант-щиток з логотипом Vinnytsia Stunt Team. Ударостійкий гнучкий пластик, стійкий до падінь та погодних умов. У комплекті стяжки для швидкого монтажу на кермо самоката чи електробайка.',
     descriptionEn:
@@ -100,8 +102,8 @@ export const PRODUCTS: ProductItem[] = [
     title: 'Фірмовий стікерпак',
     titleUk: 'Фірмовий стікерпак',
     titleEn: 'Signature Sticker Pack',
-    categoryUk: 'АКСЕСУАРИ • ЛИТИЙ ВІНІЛ З УФ-ЗАХИСТОМ',
-    categoryEn: 'ACCESSORIES • UV-LAMINATED VINYL',
+    categoryUk: 'АКСЕСУАРИ • СТІКЕРИ',
+    categoryEn: 'ACCESSORIES • STICKERS',
     descriptionUk:
       'Зносостійкий набір глянцевих вінілових наклейок Alexov Shop з ламінацією для електробайка, рами, маятника, шолома та техніки.',
     descriptionEn:
@@ -118,3 +120,37 @@ export const PRODUCTS: ProductItem[] = [
     buttonAction: 'disabled',
   },
 ];
+
+const keychainColors = [
+  { id: 'black', nameUk: 'Чорний', nameEn: 'Black', colorCode: '#111111' },
+  { id: 'white', nameUk: 'Білий', nameEn: 'White', colorCode: '#f5f5f0' },
+].map(color => {
+  const image = '/images/products/gta-keychain-' + color.id + '-cutout.png';
+  return { ...color, image, photos: [image] };
+});
+
+export const KEYCHAIN_FALLBACK: ProductItem = {
+  id: 'alexov-gta-keychain',
+  title: 'Брелок Alexov Street Team GTA Edition',
+  titleUk: 'Брелок Alexov Street Team GTA Edition',
+  titleEn: 'Alexov Street Team GTA Edition Keychain',
+  categoryUk: 'АКСЕСУАРИ • БРЕЛОК',
+  categoryEn: 'ACCESSORIES • KEYCHAIN',
+  descriptionUk: 'Фірмовий брелок Alexov Street Team для байка, самоката або ключів.',
+  descriptionEn: 'An Alexov Street Team keychain for your bike, scooter or keys.',
+  image: keychainColors[0].image,
+  gallery: keychainColors.map(color => color.image),
+  colorVariants: keychainColors,
+  managed: true,
+  inStock: true,
+  price: 100,
+  priceUah: '100',
+  statusType: 'in_stock',
+  statusBadgeUk: 'В наявності',
+  statusBadgeEn: 'In stock',
+  buttonTextUk: 'Замовити',
+  buttonTextEn: 'Order',
+  buttonAction: 'order',
+};
+
+export const FARDRIVER_KEYCHAIN = fardriverKeychain as ProductItem;

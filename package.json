@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:holiday-release": "node scripts/build-holiday-release.mjs",
+    "build:owner-preview": "node scripts/build-owner-preview.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

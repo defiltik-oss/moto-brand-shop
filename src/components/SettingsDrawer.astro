@@ -1,4 +1,5 @@
 ---
+import SettingsIcon from './SettingsIcon.astro';
 ---
 <!-- Settings Drawer Backdrop -->
 <div
@@ -10,21 +11,25 @@
 <!-- Settings Drawer Panel -->
 <aside
   id="settings-drawer"
-  class="glass-modal interface-drawer fixed top-0 right-0 z-50 h-full w-full max-w-[380px] translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between p-6 border-l border-white/10"
-  aria-label="Параметри інтерфейсу"
+  inert
+  class="glass-modal interface-drawer fixed top-0 right-0 z-50 h-full w-full max-w-[380px] translate-x-full transition-transform duration-300 ease-out flex flex-col border-l border-white/10"
+  aria-labelledby="settings-drawer-title"
 >
-  <div>
     <!-- Drawer Header -->
-    <div class="flex items-center justify-between pb-5 mb-6" style="box-shadow: inset 0 -1px 0 0 var(--c-divider);">
+    <div class="modal-header flex items-center justify-between" style="box-shadow: inset 0 -1px 0 0 var(--c-divider);">
       <div>
-        <span class="font-mono text-[10px] uppercase tracking-[0.14em] block mb-0.5 text-muted">КОНФІГУРАЦІЯ</span>
-        <h2 class="text-[17px] font-semibold tracking-[-0.02em] text-fg" data-i18n="settings.title">Параметри інтерфейсу</h2>
+        <span class="font-mono text-[10px] uppercase tracking-[0.14em] block mb-0.5 text-muted" data-i18n="settings.configuration">Конфігурація</span>
+        <h2 id="settings-drawer-title" class="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-fg">
+          <SettingsIcon size={18} />
+          <span data-i18n="settings.title">Параметри інтерфейсу</span>
+        </h2>
       </div>
       <button
         id="close-settings-btn"
         type="button"
-        class="w-8 h-8 rounded-full liquid-pill flex items-center justify-center transition-colors cursor-pointer text-muted hover:text-fg"
+        class="modal-close liquid-pill flex items-center justify-center transition-colors cursor-pointer text-muted hover:text-fg"
         aria-label="Закрити налаштування"
+        data-i18n-aria="settings.closeLabel"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
@@ -32,7 +37,7 @@
       </button>
     </div>
 
-    <div class="space-y-6">
+    <div class="settings-drawer-body space-y-6">
       <!-- 0. Telegram Profile / Sign-In Block -->
       <div>
         <label class="font-mono text-[10px] uppercase tracking-[0.12em] block mb-2.5 text-muted" data-i18n="settings.profileLabel">
@@ -111,7 +116,7 @@
         </div>
       </div>
 
-      <!-- 2. Theme Switcher (OLED Dark / Clean Light) -->
+      <!-- 2. Theme Switcher (Dark / Light) -->
       <div>
         <label class="font-mono text-[10px] uppercase tracking-[0.12em] block mb-2.5 text-muted" data-i18n="settings.themeLabel">
           Кольорова схема
@@ -123,7 +128,7 @@
             class="theme-opt-btn active py-2.5 px-3 rounded-lg text-[12px] font-medium transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <span class="w-2 h-2 rounded-full bg-white"></span>
-            <span data-i18n="settings.themeDark">Темна OLED</span>
+            <span data-i18n="settings.themeDark">Темна тема</span>
           </button>
           <button
             type="button"
@@ -136,47 +141,27 @@
         </div>
       </div>
 
-      <!-- 3. Optical Render Mode (Liquid Glass vs Performance Mode) -->
-      <div>
-        <label class="font-mono text-[10px] uppercase tracking-[0.12em] block mb-2.5 text-muted" data-i18n="settings.perfLabel">
-          Графічний режим
-        </label>
+      <div class="space-y-2">
         <div class="liquid-pill rounded-xl p-4 flex items-center justify-between gap-4">
           <div>
-            <span class="text-[13px] font-semibold block mb-0.5 text-fg" id="drawer-perf-label" data-i18n="settings.perfTitle">Режим продуктивності</span>
-            <span class="text-[11px] leading-snug block text-muted" data-i18n="settings.perfSub">
-              Вимкни, щоб увімкнути «Рідке скло» з розмиттям і відблисками.
-            </span>
+            <span id="drawer-perf-label" class="text-sm font-semibold block" data-i18n="settings.perfTitle">Ефект рідкого скла</span>
+            <p class="text-xs text-muted" data-i18n="settings.perfSub">Розмиття фону та відблиски на панелях.</p>
           </div>
-          <button
-            id="drawer-perf-switch"
-            type="button"
-            role="switch"
-            aria-labelledby="drawer-perf-label"
-            aria-checked="true"
-            class="toggle-switch w-11 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer"
-          >
-            <span
-              id="drawer-perf-knob"
-              class="w-4 h-4 rounded-full transition-transform absolute top-1 left-1 bg-white"
-            ></span>
+          <button id="drawer-perf-switch" type="button" role="switch" aria-labelledby="drawer-perf-label" aria-checked="false"
+            class="toggle-switch w-11 h-6 rounded-full relative shrink-0 cursor-pointer">
+            <span id="drawer-perf-knob" class="w-4 h-4 rounded-full transition-transform absolute top-1 left-1 bg-white"></span>
           </button>
         </div>
+        <label class="liquid-pill rounded-xl p-3 flex items-center justify-between gap-3 text-sm">
+          <span data-i18n="settings.deepBlack">Глибокий чорний</span>
+          <input id="drawer-black-setting" type="checkbox" class="accent-current h-4 w-4" />
+        </label>
+        <label class="liquid-pill rounded-xl p-3 flex items-center justify-between gap-3 text-sm">
+          <span data-i18n="settings.hideDock">Приховати нижню навігацію</span>
+          <input id="drawer-dock-setting" type="checkbox" class="accent-current h-4 w-4" />
+        </label>
       </div>
     </div>
-  </div>
-
-  <!-- Drawer Footer -->
-  <div class="pt-4">
-    <button
-      id="done-settings-btn"
-      type="button"
-      class="btn-primary w-full h-10 rounded-xl text-[13px] cursor-pointer"
-      data-i18n="settings.close"
-    >
-      Готово
-    </button>
-  </div>
 </aside>
 
 <style>
@@ -189,5 +174,10 @@
     background: var(--btn-bg);
     color: var(--btn-fg);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+  :global(html:not(.performance-mode)) :is(.theme-opt-btn, .drawer-lang-btn).active {
+    background: var(--optical-fill) var(--optical-action);
+    color: var(--optical-action-ink);
+    box-shadow: var(--optical-lip);
   }
 </style>

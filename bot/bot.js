@@ -25,7 +25,7 @@ _Про проект:_
 
 _Наші ресурси:_
 • [Telegram-канал](https://t.me/ebike_team_official) 📲
-• [TikTok](https://www.tiktok.com/@alexov777_official) 🎬
+• [Instagram](https://www.instagram.com/alexov_street_team) 🎬
 • [YouTube-канал](https://www.youtube.com/@Alexov_STREET_TEAM_official) 🎥
 
 З усіх питань, замовлень та співпраці звертайтеся до менеджера [@Alexov\_Manager](https://t.me/Alexov_Manager).`;

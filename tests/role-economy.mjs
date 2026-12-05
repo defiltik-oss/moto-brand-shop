@@ -12,7 +12,9 @@ for(const name of ['0006_web_achievements.sql']) db.exec(fs.readFileSync('migrat
 assert.equal(db.prepare('SELECT COUNT(*) n FROM shop_roles').get().n,10);
 assert.equal(db.prepare("SELECT balance FROM users WHERE telegram_id='123'").get().balance,550);
 assert.equal(db.prepare('SELECT COUNT(*) n FROM user_roles').get().n,1);
-const source=fs.readFileSync('public/_worker.js','utf8').replace('./subscriber-cache.mjs', pathToFileURL('public/subscriber-cache.mjs').href)+'\nexport {handleRoleEconomy,createProfileSession,handleShopOrder,readProgressProfile,handleProfile,handleJetActivity};';
+const source=fs.readFileSync('public/_worker.js','utf8').replace('./subscriber-cache.mjs', pathToFileURL('public/subscriber-cache.mjs').href)
+.replaceAll('./order-fulfillment.mjs', pathToFileURL('public/order-fulfillment.mjs').href)
+.replace('./scooter-game.mjs', pathToFileURL('public/scooter-game.mjs').href).replace('./product-broadcast.mjs', pathToFileURL('public/product-broadcast.mjs').href)+'\nexport {handleRoleEconomy,createProfileSession,handleShopOrder,readProgressProfile,handleProfile,handleJetActivity};';
 const {handleRoleEconomy,createProfileSession,handleShopOrder,readProgressProfile,handleProfile,handleJetActivity}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const env={DB:{prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}},all:async()=>({results:db.prepare(sql).all()}),first:async()=>db.prepare(sql).get()??null};}}};
 const token='test-token';const cookie=(await createProfileSession('123',token)).split(';')[0];
@@ -56,10 +58,16 @@ assert.equal(db.prepare("SELECT COUNT(*) n FROM web_achievement_events WHERE eve
 console.log('PASS: explorer auth, collector backfill, repeat events grant XP once, guest orders remain valid');
 
 env.DB.batch=async statements=>{db.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.all());db.exec('COMMIT');return results;}catch(e){db.exec('ROLLBACK');throw e;}};
+db.exec(`CREATE TABLE products(id TEXT PRIMARY KEY, details TEXT, hidden INTEGER);
+  CREATE TABLE product_variants(product_id TEXT, position INTEGER, details TEXT);
+  INSERT INTO products VALUES('test-product','{"titleUk":"Тест","price":100,"buttonAction":"order","inStock":true}',0);`);
 const realFetch=globalThis.fetch;
 globalThis.fetch=async()=>new Response(JSON.stringify({ok:true,result:{message_id:1,chat:{id:1}}}),{headers:{'Content-Type':'application/json'}});
 try {
- const request=new Request('https://shop.test/api/order',{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({browserKey:'a'.repeat(32),submissionKey:'b'.repeat(32),fullName:'Test Rider',phone:'123',npBranch:'Branch',productTitle:'Test',qty:'1',price:'100'})});
+ const form = new FormData();
+ for (const [key, value] of Object.entries({browserKey:'a'.repeat(32),submissionKey:'b'.repeat(32),fullName:'Test Rider',phone:'+380991234567',npBranch:'Branch',productId:'test-product',qty:'1',price:'100'})) form.set(key,value);
+ form.set('receipt', new File([new Uint8Array([137,80,78,71,13,10,26,10,1,2,3])], 'receipt.png', {type:'image/png'}));
+ const request=new Request('https://shop.test/api/order',{method:'POST',headers:{Cookie:cookie},body:form});
  const result=await handleShopOrder(request,env,token);assert.equal(result.status,200);assert.equal((await result.json()).ok,true);
  assert.equal(db.prepare("SELECT telegram_id FROM shop_orders WHERE submission_key=?").get('b'.repeat(32)).telegram_id,'123');
  const profile=await readProgressProfile(env.DB,'123');assert(profile.rewards.includes('collector'));assert(profile.rewards.includes('first-order'));assert(profile.rewards.includes('explorer'));assert(!profile.rewards.includes('early-rider'));

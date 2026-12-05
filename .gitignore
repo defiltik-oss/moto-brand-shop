@@ -1,12 +1,11 @@
 node_modules
 dist
+/dist-owner-preview/
+/dist-catalog-release/
+/.catalog-release-work/
+/.catalog-release-stage-*/
 .astro
 
 .vercel
-
-/.git-export-*/
-/.wrangler/
-.env*
-.dev.vars*
-/public/_astro/
-/public/index.html
+/manufacturing/
+/.env

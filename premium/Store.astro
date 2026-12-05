@@ -1,0 +1,60 @@
+---
+import { VIDEOS } from '../src/data/config';
+import {PRODUCTS,FARDRIVER_KEYCHAIN,KEYCHAIN_FALLBACK} from '../src/data/products';
+import {SITE_CONFIG} from '../src/data/config';
+import './store.css';
+import PlateStudio from './PlateStudio.astro';
+import {terms} from '../src/data/terms';
+const {english=false,studio=false}=Astro.props;
+const t=(uk:string,en:string)=>english?en:uk;
+const items=[FARDRIVER_KEYCHAIN,KEYCHAIN_FALLBACK,PRODUCTS[0],PRODUCTS[2],PRODUCTS[1]];
+const names=[t('Брелок FarDriver','FarDriver keychain'),'GTA Edition','Alexov Stunt',t('Стікерпак','Sticker pack'),'Alexov Street Team'];
+const slogans=[t('Контролер у мініатюрі.','The controller in miniature.'),t('Брелок Alexov Street Team.','The Alexov Street Team keychain.'),t('Фірмовий стант-щиток.','The signature stunt shield.'),t('Об’ємні деталі для твоїх речей.','Dimensional details for your gear.'),t('Фірмова зіпка.','The signature zip hoodie.')];
+const filmStarts: Record<string, number> = { latest: 300, 'market-season': 6 };
+const films = VIDEOS.map(video => ({id: video.youtubeId, start: filmStarts[video.id] ?? 0}));
+const more=t('Докладніше','Learn more'),add=t('У кошик','Add to bag'),close=t('Закрити','Close');
+---
+<!doctype html><html lang={english?'en':'uk'}><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><title>Alexov Shop</title><script is:inline src="https://telegram.org/js/telegram-web-app.js"></script></head><body data-studio={studio||undefined}>
+<header><nav><a href={studio?"/__owner-preview#catalog":"#top"} class="brand">ALEXOV</a>{[['search','M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',t('Пошук','Search')],['bag','M4 8h16v13H4z M8 8V6a4 4 0 0 1 8 0v2',t('Кошик','Bag')],['menu','M3 8h18 M3 16h18',t('Меню','Menu')]].map(([id,d,label])=><button id={id} aria-label={label}><svg viewBox="0 0 24 24"><path d={d}/></svg>{id==='bag'&&<b id="count">0</b>}</button>)}</nav></header>
+<main id="top">
+  <section class="hero">
+    <h1>Alexov Street Team</h1>
+    <p>{t('Мерч з вулиць Вінниці.','Streetwear and accessories from Vinnytsia.')}</p>
+    <a class="pill" href="#catalog">{t('До каталогу','Shop the collection')}</a>
+    <img src="/mascot.png" alt="Alexov" fetchpriority="high"/>
+  </section>
+  <section id="catalog" aria-label={t('Каталог','Catalogue')}>
+    <PlateStudio english={english}/>
+    {items.map((p,i)=><article id={p.id} class="product">
+      <div><h2>{names[i]}</h2><p>{slogans[i]}</p>
+      <div class="actions">{p.inStock?<button data-buy={p.id}>{add} · {p.price} ₴*</button>:<small>{english?p.statusBadgeEn:p.statusBadgeUk}*</small>}
+      <button class="secondary" data-detail={p.id}>{more}</button></div></div>
+      <img src={p.image} alt={names[i]} loading="lazy"/>
+    </article>)}
+  </section>
+  <section id="films"><h2>{t('Відео команди','Team films')}</h2><div class="film-grid">
+    {films.map(({id,start},i)=><a class="film" href={'https://www.youtube.com/watch?v='+id+'&t='+start+'s'} data-film={id} data-start={start}>
+      <img loading="lazy" src={'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'} alt=""/>
+      <span><b>{String(i+1).padStart(2,'0')}</b>{i===0?t('Останній випуск','Latest release'):t('Випуск','Episode')+' '+(i+1)} <i aria-hidden="true">▶</i></span>
+    </a>)}
+  </div></section>
+  <dialog id="cinema" aria-label="YouTube"><button class="close" aria-label={close}>×</button><div id="screen"></div><a id="watch-direct" target="_blank" rel="noopener">{t('Дивитися на YouTube','Watch on YouTube')} ↗</a></dialog>
+</main>
+<footer><div class="foot-inner"><p id="order-note">{t("* Ціни в гривнях. Менеджер узгодить склад замовлення, вартість і термін доставки перед відправленням.","* Prices are in hryvnias. The manager confirms items, shipping cost and timing before dispatch.")}</p><div class="foot-links">{SITE_CONFIG.socials.map(link=><a href={link.url} target="_blank" rel="noopener">{english?link.labelEn:link.labelUk}</a>)}<a href="https://www.tiktok.com/@alexov777_official" target="_blank" rel="noopener">TikTok</a></div>
+  <details><summary>{t('Умови використання','Terms of use')}</summary>{terms[english?'en':'uk'].sections.map(([title,body])=><section><h3>{title}</h3><p>{body}</p></section>)}</details>
+  <details><summary>{t('Ліцензійна угода','Licence agreement')}</summary><p>{t('Щоб використати принт Alexov, фото товару чи фрагмент відео з YouTube або TikTok у своєму проєкті, надішліть посилання на матеріал і коротко опишіть задум нашому','To use an Alexov print, product photo or clip from YouTube or TikTok in your project, send the link and a short description of the intended use to our')} <a href={'https://t.me/'+SITE_CONFIG.managerUsername}>{t('менеджеру','manager')}</a>.</p></details>
+  <details><summary>{t('Про Alexov','About Alexov')}</summary><p>{t('Alexov Street Team — вуличний мерч із Вінниці: зіпки, стікери та аксесуари для ключів.','Alexov Street Team makes street merch from Vinnytsia, including zip hoodies, stickers and key accessories.')}</p></details>
+  <p class="copyright">{t('© 2026 Alexov. Усі права захищено.','© 2026 Alexov. All rights reserved.')}</p></div></footer>
+<nav class="dock" aria-label={t('Навігація','Navigation')}>
+  <a href="#catalog">{t('Каталог','Catalogue')}</a><button data-open="cart">{t('Кошик','Bag')}</button>
+  <button data-open="settings">{t('Налаштування','Settings')}</button>
+</nav>
+<dialog id="settings" aria-label={t('Налаштування','Settings')}><button class="close" aria-label={close}>×</button>
+  <button type="button" id="reviewer-menu" hidden>{t("Увімкнути тестову версію для друга","Enable friend’s preview button")}</button><p role="status" id="reviewer-result"></p><h2>{t('Мова','Language')}</h2><div class="links"><a href={studio?"/studio/":"/apple/"} lang="uk" aria-current={!english?'page':undefined}>UA · Українська</a><a href={studio?"/studio/en/":"/apple/en/"} lang="en" aria-current={english?'page':undefined}>EN · English</a></div>
+</dialog>
+{['menuPanel','searchPanel'].map(id=><dialog id={id} aria-label={id==='menuPanel'?t('Меню','Menu'):t('Пошук','Search')}><button class="close" aria-label={close}>×</button>
+  {id==='searchPanel'&&<input type="search" aria-label={t('Пошук','Search')} placeholder={t('Знайти товар','Search products')}/>}
+  <div class="links"><a href="#plate-studio">{t("Кастомна табличка","Custom plate")}</a>{items.map((p,i)=><a href={'#'+p.id}>{names[i]}</a>)}</div>
+</dialog>)}
+<dialog id="detail"><button class="close" aria-label={close}>×</button><div id="detail-body"></div></dialog>
+<dialog id="cart"><button class="close" aria-label={close}>×</button><h2>{t('Кошик','Bag')}</h2><div id="lines"></div><p>{t('Разом','Total')} <strong id="total"></strong></p><details id="checkoutBox"><summary>{t('Оформити замовлення','Checkout')}</summary><form id="checkout">{[['fullName',t('Ім’я та прізвище','Full name')],['phone',t('Телефон','Phone')],['tgUser','Telegram'],['npBranch',t('Нова пошта · місто та відділення','Nova Poshta · city and branch')]].map(([name,label])=><label>{label}<input name={name} type={name==='phone'?'tel':'text'} required={name!=='tgUser'}/></label>)}<a href={SITE_CONFIG.payment.monoJarUrl} target="_blank" rel="noopener">monobank ↗</a><label class="receipt">{t('Квитанція','Payment receipt')}<span class="file-picker">{t('Вибрати зображення','Choose image')}<input type="file" name="receipt" accept="image/*" required/></span><small id="receipt-name" aria-live="polite"></small></label><button>{t('Підтвердити замовлення','Place order')}</button></form></details><p id="message" role="status"></p></dialog><div id="notice" role="status"></div><script>import './shop';</script></body></html>

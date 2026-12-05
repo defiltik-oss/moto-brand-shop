@@ -1,5 +1,7 @@
 ---
 import JetModal from "./JetModal.astro";
+import ProfileLab from './ProfileLab.astro';
+const profileLab = process.env.ALEXOV_OWNER_PREVIEW === '1' || process.env.ALEXOV_HOLIDAY_RELEASE === '1';
 /**
  * ProfileModal — Модальне вікно особистого кабінету райдера Alexov Shop (Telegram WebApp Auth + Гейміфікація).
  * - Велика аватарка суворо по центру у красивій скляній рамці.
@@ -31,9 +33,9 @@ import JetModal from "./JetModal.astro";
         <span data-i18n="jet.walletBack">Назад</span>
       </button>
       <div class="min-w-0">
-        <span id="profile-modal-tag" class="font-mono text-[10px] uppercase tracking-[0.14em] block mb-1 text-muted" data-i18n="auth.modalTag">
+        {!profileLab && <span id="profile-modal-tag" class="font-mono text-[10px] uppercase tracking-[0.14em] block mb-1 text-muted" data-i18n="auth.modalTag">
           ОСОБИСТИЙ КАБІНЕТ • TELEGRAM ID
-        </span>
+        </span>}
         <h3 id="profile-modal-title" class="text-[18px] font-semibold tracking-[-0.02em] text-fg" data-i18n="auth.modalTitle">
           Профіль райдера
         </h3>
@@ -44,7 +46,7 @@ import JetModal from "./JetModal.astro";
       <button
         id="close-profile-modal-btn"
         type="button"
-        class="profile-close w-8 h-8 rounded-lg liquid-pill flex items-center justify-center transition-colors cursor-pointer shrink-0 text-muted hover:text-fg"
+        class="profile-close modal-close liquid-pill flex items-center justify-center transition-colors cursor-pointer shrink-0 text-muted hover:text-fg"
         aria-label="Закрити вікно профілю"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -58,9 +60,16 @@ import JetModal from "./JetModal.astro";
         <!-- STATE A: Authenticated User Profile View -->
         <div id="profile-modal-authed" class="hidden space-y-5">
           <!-- Центральна картка профілю з великою аватаркою в скляній рамці -->
-          <div class="liquid-pill rounded-2xl px-4 py-6 flex flex-col items-center text-center relative overflow-hidden">
+          <div id="profile-identity-card" class="liquid-pill rounded-2xl px-4 py-6 flex flex-col items-center text-center relative overflow-hidden">
+            {profileLab && <>
+              <div class="profile-style-cover" aria-hidden="true"></div>
+              <div class="profile-style-effect" aria-hidden="true"></div>
+              <button id="profile-lab-open" aria-haspopup="dialog" aria-controls="profile-lab" title="Оформлення профілю" class="profile-lab-edit liquid-pill" type="button" aria-label="Оформлення профілю">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4M5 19l4-.8L20 7a2.8 2.8 0 0 0-4-4L5.8 14Z"/></svg>
+              </button>
+            </>}
             <!-- Бейдж верифікації зверху по центру -->
-            <div class="mb-4">
+            {!profileLab && <div class="mb-4">
               <span
                 id="modal-user-auth-badge"
                 class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/12 border border-emerald-400/30 font-mono text-[10px] font-semibold text-emerald-300"
@@ -68,7 +77,7 @@ import JetModal from "./JetModal.astro";
               >
                 Telegram Верифіковано
               </span>
-            </div>
+            </div>}
 
             <!-- Велика аватарка суворо по центру у багатошаровій скляній рамці -->
             <div class="relative mx-auto mb-4">
@@ -88,10 +97,10 @@ import JetModal from "./JetModal.astro";
                 </div>
               </div>
               <!-- Індикатор активності -->
-              <span
+              {profileLab ? <span id="profile-presence" class="profile-presence" hidden></span> : <span
                 class="absolute bottom-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-400 ring-[3px] ring-black shadow-md"
                 aria-hidden="true"
-              ></span>
+              ></span>}
             </div>
 
             <!-- Ім'я користувача в один рядок (з ефектом нескінченного плавного скролу marquee, якщо воно довге) -->
@@ -124,7 +133,32 @@ import JetModal from "./JetModal.astro";
               <p id="modal-user-handle" class="font-mono text-[13px] font-medium text-sky-400">
                 @username
               </p>
-              <div id="modal-active-shop-role" aria-live="polite"></div>
+              {profileLab && <>
+                <span id="modal-user-level" class="profile-level"></span>
+                <button id="profile-status-edit" type="button" class="profile-status-chip" aria-expanded="false" aria-controls="profile-status-form"><span id="profile-custom-status">Додати статус</span><span aria-hidden="true">↗</span></button>
+                <form id="profile-status-form" class="profile-status-form" hidden>
+                  <label for="profile-status-input" id="profile-status-label">Статус профілю</label>
+                  <input id="profile-status-input" type="text" maxlength="240" autocomplete="off" />
+                  <div>
+                    <button id="profile-status-cancel" class="liquid-pill" type="button">Скасувати</button>
+                    <button id="profile-status-save" class="liquid-pill" type="submit">Зберегти</button>
+                  </div>
+                  <p id="profile-status-message" role="status"></p>
+                </form>
+              </>}
+              <div class:list={[profileLab && 'profile-role-line']}>
+                <div id="modal-active-shop-role" aria-live="polite"></div>
+                <button id="profile-role-edit" type="button" class="profile-role-edit liquid-pill" aria-label="Змінити роль">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4M5 19l4-.8L20 7a2.8 2.8 0 0 0-4-4L5.8 14Z"/></svg>
+                  <span id="profile-role-edit-label" data-i18n="profile.rolesButton">Ролі</span>
+                </button>
+              </div>
+              {profileLab && <div id="profile-achievement-medals" class="profile-medals"></div>}
+              {!profileLab && <>
+              <div id="profile-top-100" class="top-100-medal liquid-pill" hidden>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h4l1 4 1-4h4l-2 7a7 7 0 1 1-6 0L7 3Z"/><path d="m12 12 1.2 2.4 2.7.4-2 2 .5 2.7L12 18.2l-2.4 1.3.5-2.7-2-2 2.7-.4L12 12Z"/></svg>
+                <span>TOP-100 · Перша сотня</span>
+              </div>
               <details id="profile-founder-medal" class="founder-medal" hidden>
                 <summary class="liquid-pill px-2.5 py-1 text-xs">🏅 Top-50</summary>
                 <p class="glass-sub mt-2 max-w-[220px] rounded-xl p-3 text-xs">Ексклюзивна відзнака одного з перших 50 учасників Alexov Shop.</p>
@@ -135,9 +169,11 @@ import JetModal from "./JetModal.astro";
               >
                 ID: —
               </p>
+              </>}
             </div>
 
             <!-- Discord-стиль ролей та тегів під ім'ям та ID -->
+            {!profileLab && <>
             <div
               id="modal-user-roles"
               class="mt-3 flex flex-wrap items-center justify-center gap-1.5 max-w-[360px]"
@@ -148,6 +184,7 @@ import JetModal from "./JetModal.astro";
             <!-- Точний лічильник часу в проєкті: «У проєкті: X днів, Y годин» -->
             <select id="profile-role-select" aria-label="Активна роль" class="glass-sub mt-3 max-w-full rounded-lg p-2 text-sm" hidden></select>
             <p id="profile-role-status" role="status" class="text-xs text-muted"></p>
+            </>}
             <div class="mt-3 inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 liquid-glass border border-white/12">
               <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="9"></circle>
@@ -160,7 +197,7 @@ import JetModal from "./JetModal.astro";
           </div>
 
           <!-- Gamification & Wallet Grid -->
-          <div class="grid grid-cols-2 gap-3">
+          <div class:list={['grid gap-3', !profileLab && 'grid-cols-2']}>
             <!-- Internal Currency (Tokens) — інтерактивна кнопка переходу до модалу JET -->
             <button
               type="button"
@@ -187,7 +224,7 @@ import JetModal from "./JetModal.astro";
             </button>
 
             <!-- Rider Level & XP -->
-            <div class="liquid-pill rounded-xl p-3.5 min-w-0 overflow-hidden">
+            {!profileLab && <div class="liquid-pill rounded-xl p-3.5 min-w-0 overflow-hidden">
               <span class="font-mono text-[10px] uppercase tracking-[0.1em] block text-muted mb-1" data-i18n="auth.levelLabel">
                 Рівень та досвід
               </span>
@@ -197,7 +234,7 @@ import JetModal from "./JetModal.astro";
               <span id="modal-user-rank" class="text-[11px] text-muted block mt-0.5 truncate" data-i18n="auth.levelSub">
                 Райдер Alexov
               </span>
-            </div>
+            </div>}
 
           </div>
 
@@ -252,6 +289,7 @@ import JetModal from "./JetModal.astro";
     </div>
   </div>
 </div>
+{profileLab && <ProfileLab />}
 
 <style>
   .avatar-glass-frame {

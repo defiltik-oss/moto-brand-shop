@@ -1,0 +1,16 @@
+---
+const sections = [
+  { id: 'top', label: 'Головна', key: 'home' },
+  { id: 'catalog', label: 'Каталог' },
+  { id: 'media', label: 'YouTube' },
+  { id: 'promo', label: 'Реклама' },
+];
+---
+<div class="shop-dock">
+  <nav id="shop-section-nav" class="shop-dock-panel" aria-label="Розділи сайту" data-i18n-aria="nav.sectionsBtn">
+    <span class="shop-dock-indicator" aria-hidden="true"><span></span></span>
+    {sections.map(({ id, label, key }) => (
+      <a href={'#' + id} data-anchor-link={id} data-i18n={'nav.' + (key ?? id)}>{label}</a>
+    ))}
+  </nav>
+</div>

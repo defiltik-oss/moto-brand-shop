@@ -1,0 +1,66 @@
+---
+import Editor from './PlateStudio.astro';
+---
+<div data-holiday-editor><Editor embedded/><Editor embedded english/><Editor embedded storm/><Editor embedded storm english/></div>
+<script>
+import {initPlate} from './plateStudio';
+import spec from './plate.json';
+const container=document.querySelector('[data-holiday-editor]')!;
+const dialogs=Array.from(container.querySelectorAll<HTMLDialogElement>('dialog'));
+for(const dialog of dialogs)dialog.remove();
+const initialized=new WeakSet<HTMLDialogElement>();
+let suspendedAt=0;
+let renewing:Promise<void>|undefined;
+function renewPreview(){
+ if(!location.pathname.startsWith('/__owner-preview')||renewing)return;
+ renewing=(async()=>{
+  const endpoint='/api/owner-preview/session';
+  const check=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(check.ok||check.status!==403)return;
+  const telegram=window as Window&{Telegram?:{WebApp?:{initData?:string}}};
+  const initData=telegram.Telegram?.WebApp?.initData;
+  if(!initData)return;
+  const response=await fetch(endpoint,{method:'POST',headers:{'X-Telegram-Init-Data':initData},signal:AbortSignal.timeout(8000)});
+  if(!response.ok&&response.status===403) location.replace('/'+location.search+location.hash);
+ })().catch(()=>{}).finally(()=>{renewing=undefined;});
+}
+function resume(){
+ if(document.hidden){suspendedAt=Date.now();return;}
+ if(suspendedAt && Date.now()-suspendedAt>1000){
+  suspendedAt=0;
+  renewPreview();
+  container.querySelector('dialog[open]')?.dispatchEvent(new Event('alexov:recover-view'));
+ }
+}
+document.addEventListener('visibilitychange',resume);
+document.addEventListener('alexov:deactivate',()=>{suspendedAt=Date.now();});
+document.addEventListener('alexov:activate',resume);
+window.addEventListener('pageshow',()=>{resume();renewPreview();});
+window.addEventListener('focus',resume);
+document.addEventListener('click',event=>{
+ const trigger=(event.target as Element).closest('[data-launch-plate]');
+ if(!trigger || (trigger instanceof HTMLButtonElement && trigger.disabled))return;
+ const storm=trigger.getAttribute('data-launch-plate')==='storm';
+ const dialog=dialogs[(storm?2:0)+(document.documentElement.lang==='en'?1:0)];
+ container.replaceChildren(dialog);
+ if(!initialized.has(dialog)){
+  initialized.add(dialog);
+  initPlate(config=>{
+   dialog.close();
+   document.dispatchEvent(new CustomEvent('alexov:plate-order',{detail:{config,price:spec.basePrice,...(storm&&{id:'storm-custom-plate'})}}));
+   return true;
+  },dialog);
+  dialog.querySelector<HTMLButtonElement>('.close')!.onclick=()=>dialog.close();
+ }
+ dialog.showModal();
+ dialog.dispatchEvent(new Event('alexov:front-view'));
+ const warm=()=>{
+  if(!dialog.open||document.hidden)return;
+  void import('./plateView').then(module=>module.warmPlate(storm)).catch(()=>{});
+ };
+ if(!(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData){
+  if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(warm);
+  else window.setTimeout(warm,350);
+ }
+});
+</script>

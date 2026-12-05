@@ -7,6 +7,11 @@
       "binding": "DB",
       "database_name": "alexov-shop-db",
       "database_id": "89e17d39-8510-4c8c-93a1-c2140bc642ac"
+    },
+    {
+      "binding": "DECEMBER_GIVEAWAY",
+      "database_name": "alexov-december-2026",
+      "database_id": "e6df69ab-2928-43d8-89c0-b106b72fe7bc"
     }
   ],
   "env": {
@@ -16,6 +21,11 @@
           "binding": "DB",
           "database_name": "alexov-shop-db",
           "database_id": "89e17d39-8510-4c8c-93a1-c2140bc642ac"
+        },
+        {
+          "binding": "DECEMBER_GIVEAWAY",
+          "database_name": "alexov-december-2026",
+          "database_id": "e6df69ab-2928-43d8-89c0-b106b72fe7bc"
         }
       ]
     },
@@ -25,6 +35,11 @@
           "binding": "DB",
           "database_name": "alexov-shop-db",
           "database_id": "89e17d39-8510-4c8c-93a1-c2140bc642ac"
+        },
+        {
+          "binding": "DECEMBER_GIVEAWAY",
+          "database_name": "alexov-december-2026",
+          "database_id": "e6df69ab-2928-43d8-89c0-b106b72fe7bc"
         }
       ]
     }

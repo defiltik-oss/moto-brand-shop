@@ -14,17 +14,7 @@
   aria-label="Завантаження Alexov Shop"
 >
   <div class="splash-mascot-card">
-    <!-- Фірмовий маскот бренду -->
-    <div class="relative mb-4 flex h-32 w-32 sm:h-36 sm:w-36 items-center justify-center rounded-2xl bg-white/[0.04] p-3 border border-white/10">
-      <img
-        src="/mascot.png"
-        alt="Alexov Mascot"
-        width="1487"
-        height="1058"
-        fetchpriority="high"
-        class="h-full w-full object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.65)]"
-      />
-    </div>
+    <img src={Astro.props.mascot || "/images/holiday-mascot.png"} style={Astro.props.mascot ? "animation:none;transform:rotate(-8deg)" : undefined} alt="" width="1487" height="1058" fetchpriority="high" class="holiday-loading-mascot" />
 
     <!-- Фірмовий логотип бренду -->
     <img
@@ -68,9 +58,12 @@
         }, 450);
       }
     }
-    window.addEventListener('DOMContentLoaded', function () {
-      setTimeout(hideSplash, 650);
-    });
-    setTimeout(hideSplash, 1600);
+    var appearedAt = performance.now();
+    function finish() {
+      setTimeout(hideSplash, Math.max(0, 460 - (performance.now() - appearedAt)));
+    }
+    if (document.readyState === 'complete') finish();
+    else window.addEventListener('load', finish, { once: true });
+    setTimeout(hideSplash, 1900);
   })();
 </script>

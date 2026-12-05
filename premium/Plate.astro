@@ -1,0 +1,19 @@
+---
+const { hero = false } = Astro.props;
+const suffix = hero ? 'hero' : 'edit';
+const shape = 'M55 18H405L442 55V164L394 210H66L18 163V55Z';
+---
+<svg class="plate" viewBox="0 0 460 234" role="img" aria-label="Передня номерна табличка">
+ <defs>
+  <pattern id={'grain-'+suffix} width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 3L3 0M2 5L5 2" stroke="#fff" opacity=".09" stroke-width="1"/></pattern>
+ </defs>
+ <path d={shape} transform="translate(0 9)" fill="#161719" stroke="#494b4b" stroke-width="3"/>
+ <path d={shape} fill="var(--base,#343639)" stroke="#878988" stroke-width="2"/>
+ <path d={shape} fill={'url(#grain-'+suffix+')'}/>
+ <path d="M59 30H400L429 61V158L389 197H72L31 158V61Z" fill="none" stroke="var(--ink,#f0eee8)" opacity=".48"/>
+ {[52,408].map(x=><g><circle cx={x} cy="66" r="7" fill="#1b1d1d" stroke="#939797" stroke-width="2"/><path d={`M${x-3} 67l6-2`} stroke="#818582"/></g>)}
+ <g fill="var(--ink,#f0eee8)" text-anchor="middle"><text x="230" y="55" font-family="monospace" font-size="11" letter-spacing="4">ALEXOV / STREET TEAM</text>
+ <text data-number x="230" y="151" font-family="Arial Black, Arial,sans-serif" font-weight="900" font-style="italic" font-size="113" letter-spacing="-7">78</text>
+ <text data-nick x="230" y="181" font-family="monospace" font-weight="bold" font-size="17" letter-spacing="3">ALEXOV</text>
+ <text data-stickers x="230" y="196" font-size="13"></text></g>
+</svg>

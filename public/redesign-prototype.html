@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alexov Shop — перегляд редизайну</title>
+<main>
+  <h1>Alexov Shop</h1>
+  <p>Редизайн інтегровано в сам магазин.</p>
+  <p><a id="preview" href="./#catalog">Відкрити каталог із 3D-моделлю</a></p>
+</main>
+<script>
+  const preview = document.querySelector('#preview');
+  if (location.protocol === 'file:') preview.href = 'http://127.0.0.1:4327/#catalog';
+  location.replace(preview.href);
+</script>
+</html>

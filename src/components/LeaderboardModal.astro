@@ -1,6 +1,9 @@
+---
+const profileLab = process.env.ALEXOV_OWNER_PREVIEW === '1' || process.env.ALEXOV_HOLIDAY_RELEASE === '1';
+---
 <dialog id="leaderboard-modal" class="rider-dialog drawer-dialog glass-modal interface-drawer" aria-labelledby="leaderboard-title">
   <div class="rider-dialog-heading">
-    <div>
+    <div><span class="modal-eyebrow">ALEXOV / РЕЙТИНГ</span>
       <h2 id="leaderboard-title" data-i18n="jet.leaderboardTitle">Глобальний рейтинг райдерів</h2>
       <p class="text-muted text-sm" data-i18n="jet.leaderboardSub">Топ райдерів за балансом JET</p>
     </div>
@@ -9,21 +12,30 @@
     </form>
   </div>
   <div class="drawer-body">
+  {profileLab && <button id="leaderboard-profile-preview" class="profile-preview-link liquid-pill" type="button" hidden>Переглянути свій тестовий профіль</button>}
   <p id="leaderboard-status" class="text-muted text-sm" role="status"></p>
   <ol id="leaderboard-list" class="space-y-2"></ol>
   </div>
 </dialog>
 
 <dialog id="rider-modal" class="rider-dialog rider-card drawer-dialog glass-modal interface-drawer" aria-labelledby="rider-name">
+  {profileLab && <div class="profile-style-cover" aria-hidden="true"></div>}
   <div class="rider-dialog-heading">
+    {profileLab && <div class="profile-style-effect" aria-hidden="true"></div>}
     <div class="flex items-center gap-3 min-w-0">
       <span class="rider-avatar rider-avatar-large">
         <img id="rider-avatar" class="hidden" alt="" />
         <span id="rider-initials"></span>
+        {profileLab && <span id="rider-presence" class="profile-presence" hidden></span>}
       </span>
-      <div class="min-w-0">
+      <div class="min-w-0"><span class="modal-eyebrow">ALEXOV / ПРОФІЛЬ</span>
         <h2 id="rider-name" class="break-words"></h2>
-        <p id="rider-handle" class="text-muted text-sm break-all"></p>
+        {profileLab && <>
+          <p id="rider-profile-level" class="profile-level"></p>
+          <p id="rider-profile-status" class="profile-status-chip" hidden></p>
+        </>}
+        <div id="rider-active-role" class="rider-public-active-role" aria-label="Активна роль"></div>
+        {profileLab && <div id="rider-achievement-medals" class="profile-medals"></div>}
       </div>
     </div>
     <form method="dialog">
@@ -31,13 +43,32 @@
     </form>
   </div>
   <div class="drawer-body">
-  <div class="rider-stats">
-    <span id="rider-rank" class="liquid-pill"></span>
-    <span id="rider-tokens" class="liquid-pill"></span>
-    <span id="rider-level" class="liquid-pill"></span>
+  <div class="rider-public-metrics">
+    <div class="liquid-pill"><span>Місце в рейтингу</span><strong id="rider-rank"></strong></div>
+    <div class="liquid-pill"><span>Баланс</span><strong id="rider-tokens"></strong></div>
+    {!profileLab && <div class="liquid-pill"><span>Рівень</span><strong id="rider-level"></strong></div>}
+    <div class="liquid-pill"><span>Днів у проєкті</span><strong id="rider-days"></strong></div>
   </div>
-  <div id="rider-roles" class="flex flex-wrap gap-2 my-4"></div>
-  <h3 class="text-sm font-semibold mb-2" data-i18n="auth.rewardsLabel">Нагороди та досягнення</h3>
-  <div id="rider-achievements" class="space-y-2"></div>
+  <section class="rider-public-section liquid-pill" aria-labelledby="rider-roles-title">
+    <h3 id="rider-roles-title">Придбані ролі</h3>
+    <div id="rider-roles" class="flex flex-wrap gap-2"></div>
+  </section>
+  <section class="rider-public-section liquid-pill" aria-labelledby="rider-achievements-title">
+    <h3 id="rider-achievements-title">{profileLab ? 'Досягнення' : 'Медалі та досягнення'}</h3>
+    <div id="rider-achievements" class="space-y-2"></div>
+  </section>
   </div>
 </dialog>
+
+<style>
+  #rider-modal.rider-card { width: min(31rem, calc(100% - 1.5rem)); }
+  #rider-modal .rider-avatar-large { width: 3.5rem; height: 3.5rem; font-size: 1.1rem; }
+  .rider-public-active-role { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .55rem; }
+  .rider-public-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-bottom: .95rem; }
+  .rider-public-metrics > div { min-width: 0; padding: .85rem; border: 1px solid rgb(180 207 255 / .18); border-radius: 1rem; background: linear-gradient(145deg, rgb(159 195 255 / .13), rgb(53 75 128 / .05)); }
+  .rider-public-metrics span, .rider-public-metrics strong { display: block; }
+  .rider-public-metrics span { color: var(--c-muted); font-size: .7rem; }
+  .rider-public-metrics strong { margin-top: .35rem; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .rider-public-section { padding: .9rem; border: 1px solid rgb(180 207 255 / .18); border-radius: 1rem; margin-bottom: .75rem; background: linear-gradient(145deg, rgb(159 195 255 / .1), rgb(53 75 128 / .05)); }
+  .rider-public-section h3 { margin-bottom: .7rem; font-size: .85rem; font-weight: 700; }
+</style>

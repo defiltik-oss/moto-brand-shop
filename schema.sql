@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS jet_transactions (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS bot_start_campaign_entries (
+  campaign TEXT NOT NULL,
+  telegram_id TEXT NOT NULL,
+  first_started_at INTEGER NOT NULL,
+  PRIMARY KEY (campaign, telegram_id)
+);
+
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

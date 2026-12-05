@@ -274,6 +274,7 @@ const WEB_MILESTONES: AchievementDef[] = [
 ];
 
 export const ACHIEVEMENTS_CATALOG: AchievementDef[] = [
+ {id:'top-100',icon:'✦',titleUk:'Перша сотня · TOP-100',titleEn:'First Hundred · TOP-100',descUk:'Ексклюзивна медаль перших 100 зареєстрованих учасників Alexov Shop.',descEn:'Exclusive medal for the first 100 registered Alexov Shop members.',rarity:'mythic'},
  {id:'first-visit',icon:'↗',titleUk:'Перший візит',titleEn:'First Visit',descUk:'Увійдіть на сайт через Telegram.',descEn:'Sign in to the website with Telegram.',rarity:'rare'},
  {id:'explorer',icon:'◈',titleUk:'Дослідник',titleEn:'Explorer',descUk:'Відкрийте магазин ролей.',descEn:'Open the role shop.',rarity:'rare'},
  {id:'first-order',icon:'▣',titleUk:'Перше замовлення',titleEn:'First Order',descUk:'Оформіть замовлення після входу через Telegram.',descEn:'Place an order while signed in with Telegram.',rarity:'epic'},

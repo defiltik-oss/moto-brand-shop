@@ -1,7 +1,7 @@
 ---
 /**
  * Базова HTML-оболонка — ALEXOV SHOP (Vercel + Apple HIG + Liquid Glass 2.0)
- * - Суцільний атмосферний фотофон реальної техніки (Shtorm Series) без стиків та артефактів обрізки.
+ * - Стриманий фоновий патерн із плавним рухом.
  * - Українська мова за замовчуванням (lang="uk") з підтримкою миттєвого перемикання UK / RU / EN.
  * - Чисте скло Liquid Glass 2.0 з акуратними тонкими рамками.
  */
@@ -51,6 +51,7 @@ const {
         var savedTheme = localStorage.getItem('alexov_theme_v5');
         var theme = savedTheme === 'light' ? 'light' : 'dark';
         document.documentElement.dataset.theme = theme;
+        document.documentElement.toggleAttribute('data-deep-black', localStorage.getItem('alexov-deep-black') === '1');
         document
           .querySelector('meta[name="theme-color"]')
           ?.setAttribute('content', theme === 'light' ? '#f4f5f8' : '#000000');
@@ -59,34 +60,72 @@ const {
         var lang = savedLang === 'en' ? 'en' : 'uk';
         document.documentElement.lang = lang;
 
-        var savedPerf = localStorage.getItem('alexov_perf_mode_v5');
-        var perfEnabled = savedPerf !== '0' && savedPerf !== 'false';
-        document.documentElement.classList.toggle('performance-mode', perfEnabled);
+        var savedPerf = localStorage.getItem('alexov_perf_mode_v6');
+        document.documentElement.classList.toggle('performance-mode', savedPerf === '1' || savedPerf === 'true');
       } catch (e) {}
     </script>
   </head>
   <body class="relative min-h-dvh selection:bg-white selection:text-black">
-    <!-- Суцільний кінематографічний фотофон реальної техніки (Shtorm Series) без стиків -->
     <div aria-hidden="true" class="ambient-scene pointer-events-none fixed inset-0 z-0 overflow-hidden">
-      <div class="shtorm-seamless-bg">
-        <img
-          src="/shtorm_2.jpg"
-          alt=""
-          loading="eager"
-          decoding="async"
-          class="shtorm-seamless-img"
-        />
-      </div>
-      <!-- Глибокий адаптивний градієнт затемнення (OLED Dark / Light Mode) -->
-      <div class="shtorm-bg-Scrim"></div>
+      <div class="ambient-pattern"></div>
     </div>
 
     <div class="relative z-10">
       <slot />
     </div>
 
+    <canvas id="holiday-snow" aria-hidden="true" hidden></canvas>
+
     <script>
       import '../scripts/main';
+      import '../scripts/holidaySnow';
+      document.querySelector('main')?.addEventListener('contextmenu', event => {
+        if (event.button === 2 && event.target instanceof Element &&
+            !event.target.closest('input, textarea, [contenteditable]')) event.preventDefault();
+      });
+      document.querySelector<HTMLElement>('.site-footer')?.addEventListener('contextmenu', event => {
+        if (event.button === 2) event.preventDefault();
+      });
+      const app = (window as Window & { Telegram?: { WebApp?: {
+        initData?: string; isActive?: boolean;
+        onEvent?: (name: string, handler: () => void) => void;
+        offEvent?: (name: string, handler: () => void) => void;
+      } } }).Telegram?.WebApp;
+      const events = new AbortController();
+      let active: boolean | undefined;
+      const setActive = (next: boolean) => {
+        if (next === active) return;
+        active = next;
+        document.documentElement.toggleAttribute('data-ambient-paused', !next);
+        document.documentElement.classList.toggle('app-backgrounded', !next);
+        document.dispatchEvent(new Event(next ? 'alexov:activate' : 'alexov:deactivate'));
+      };
+      const pause = () => setActive(false);
+      const sync = () => setActive(!document.hidden && app?.isActive !== false);
+      app?.onEvent?.('activated', sync);
+      app?.onEvent?.('deactivated', pause);
+      document.addEventListener('visibilitychange', sync, { signal: events.signal });
+      window.addEventListener('pageshow', sync, { signal: events.signal });
+      window.addEventListener('pagehide', pause, { signal: events.signal });
+      document.addEventListener('astro:before-swap', () => {
+        events.abort();
+        app?.offEvent?.('activated', sync);
+        app?.offEvent?.('deactivated', pause);
+      }, { once: true });
+      if (location.pathname === '/__owner-preview') {
+        const renewPreview = () => {
+          const initData = app?.initData;
+          if (!initData) return;
+          void fetch('/api/owner-preview/session', {
+            method: 'POST',
+            headers: { 'X-Telegram-Init-Data': initData },
+            cache: 'no-store',
+          }).catch(() => {});
+        };
+        document.addEventListener('alexov:activate', renewPreview, { signal: events.signal });
+        window.addEventListener('online', renewPreview, { signal: events.signal });
+      }
+      sync();
     </script>
   </body>
 </html>

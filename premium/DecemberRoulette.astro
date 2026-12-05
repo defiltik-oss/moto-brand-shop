@@ -1,0 +1,146 @@
+---
+const preview = process.env.ALEXOV_OWNER_PREVIEW === '1';
+---
+<section data-preview={preview ? '' : undefined} class="glass december-roulette" aria-labelledby="december-heading">
+  <h2 id="december-heading"><span lang="uk">Новорічний розіграш</span><span lang="en">New Year giveaway</span></h2>
+  <p><span lang="uk">3 спроби · JET, оформлення профілю, роль або брелок GTA Edition</span><span lang="en">3 spins · JET, profile cosmetics, a role, or a GTA Edition keychain</span></p>
+  <p data-roulette-countdown></p>
+  <div class="roulette-wheel" aria-hidden="true">✶</div>
+  <button class="liquid-pill" type="button" data-roulette-spin disabled>🔒</button>
+  <p data-roulette-status role="status"></p>
+  <ol data-roulette-prizes></ol>
+  <a data-roulette-claim href="https://t.me/Alexov_Manager" hidden><span lang="uk">Зв’язатися з менеджером щодо брелока</span><span lang="en">Contact the manager to claim the keychain</span></a>
+  {preview && <label><input type="checkbox" data-roulette-simulate /> <span lang="uk">Тестувати стан після 00:00</span><span lang="en">Test the state after midnight</span></label>}
+  {preview && <button class="liquid-pill" type="button" data-roulette-reset hidden><span lang="uk">Скинути тестові спроби</span><span lang="en">Reset test spins</span></button>}
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>('.december-roulette')!;
+  const spin = section.querySelector<HTMLButtonElement>('[data-roulette-spin]')!;
+  const simulate = section.querySelector<HTMLInputElement>('[data-roulette-simulate]');
+  const reset = section.querySelector<HTMLButtonElement>('[data-roulette-reset]');
+  const countdown = section.querySelector<HTMLElement>('[data-roulette-countdown]')!;
+  const status = section.querySelector<HTMLElement>('[data-roulette-status]')!;
+  const wheel = section.querySelector<HTMLElement>('.roulette-wheel')!;
+  const list = section.querySelector<HTMLOListElement>('[data-roulette-prizes]')!;
+  const claim = section.querySelector<HTMLAnchorElement>('[data-roulette-claim]')!;
+  const preview = section.hasAttribute('data-preview');
+  const closesAt = Date.parse('2026-12-31T22:00:00.000Z');
+  const text = (uk: string, en: string) => document.documentElement.lang === 'en' ? en : uk;
+  let running = false;
+  let remaining: number | undefined;
+  let prizes: { attempt: number; id: string; amount?: number }[] = [];
+  let pendingId: string | undefined;
+  let message = '';
+  let wasUnlocked = false;
+  const unlocked = () => Boolean(simulate?.checked) || Date.now() >= closesAt;
+
+  function update() {
+    const seconds = Math.max(0, Math.ceil((closesAt - Date.now()) / 1000));
+    const available = unlocked();
+    const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+      .map(unit => String(unit).padStart(2, '0')).join(':');
+    countdown.textContent = available ? (remaining === undefined ? '' : text(`Залишилося спроб: ${remaining} з 3`, `${remaining} of 3 spins left`)) :
+      text('До Нового року', 'Until New Year') + ' · ' + Math.floor(seconds / 86400) + text(' дн. ', ' d ') + clock;
+    spin.disabled = running || !available || remaining === 0;
+    spin.textContent = wheel.classList.contains('spinning') ? text('Крутиться…', 'Spinning…') : available ?
+      (remaining === 0 ? text('Усі спроби використано', 'All spins used') : text('Крутити', 'Spin')) :
+      text('🔒 Відкриється 1 січня о 00:00 за Києвом', '🔒 Opens January 1 at 00:00 Kyiv time');
+    if (reset) {
+      reset.hidden = !available || !prizes.length;
+      reset.disabled = running;
+    }
+    if (simulate) simulate.disabled = running;
+  }
+
+  function renderPrizes() {
+    const names: Record<string, string> = {
+      cosmetic: text('Фон профілю «Снігова лінія»', 'Snowline profile background'),
+      role: 'Street Rider', keychain: text('Брелок Alexov GTA Edition', 'Alexov GTA Edition keychain'),
+    };
+    list.replaceChildren(...(unlocked() ? prizes : []).map(prize => {
+      const item = document.createElement('li');
+      item.textContent = `${prize.attempt}. ${prize.id === 'jet' ? `${prize.amount} JET` : names[prize.id]}`;
+      return item;
+    }));
+    claim.hidden = preview || !prizes.some(prize => prize.id === 'keychain');
+    status.textContent = message;
+  }
+
+  async function request(action: 'status' | 'spin' | 'reset') {
+    if (running || !unlocked()) return;
+    running = true;
+    message = '';
+    if (action === 'spin') {
+      pendingId ??= crypto.randomUUID();
+      wheel.classList.add('spinning');
+    }
+    update();
+    try {
+      const response = await fetch(preview ? '/api/owner-preview/december-roulette' : '/api/december-roulette', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, requestId: pendingId, simulate: Boolean(simulate?.checked) }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.status === 401) {
+        message = text('Увійди через Telegram, щоб крутити рулетку.', 'Sign in with Telegram to spin.');
+        return;
+      }
+      if (!response.ok) throw Error('draw-failed');
+      const data = await response.json();
+      remaining = data.remaining;
+      prizes = data.prizes;
+      if (action !== 'status') pendingId = undefined;
+      if (preview) message = text('Тестові призи', 'Test prizes');
+    } catch {
+      message = text('Рулетка недоступна. Спробуй ще раз.', 'The wheel is unavailable. Try again.');
+    } finally {
+      wheel.classList.remove('spinning');
+      running = false;
+      update();
+      renderPrizes();
+    }
+  }
+  function tick() {
+    const available = unlocked();
+    update();
+    if (available !== wasUnlocked) {
+      wasUnlocked = available;
+      message = '';
+      renderPrizes();
+      if (available) void request('status');
+    }
+  }
+  simulate?.addEventListener('change', tick);
+  spin.addEventListener('click', () => { if (!spin.disabled) void request('spin'); });
+  reset?.addEventListener('click', () => void request('reset'));
+  document.addEventListener('alexov:activate', () => { tick(); if (wasUnlocked) void request('status'); });
+  const locale = new MutationObserver(() => { update(); renderPrizes(); });
+  locale.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  const timer = window.setInterval(tick, 1000);
+  document.addEventListener('astro:before-swap', () => {
+    clearInterval(timer);
+    locale.disconnect();
+  }, { once: true });
+  tick();
+</script>
+
+<style>
+  .december-roulette { width:min(calc(100% - 2rem),44rem); margin:2rem auto; padding:clamp(1rem,4vw,2rem); border-radius:1.5rem; text-align:center; }
+  h2 { font-size:clamp(1.4rem,5vw,2rem); font-weight:750; }
+  p, label { font-size:.9rem; }
+  button { margin:.75rem 0 .35rem; padding:.65rem 1rem; border-radius:1rem; }
+  button:disabled { opacity:.65; }
+  ol { margin:.5rem 0; font-size:.9rem; }
+  a { text-decoration:underline; }
+  label { display:inline-flex; align-items:center; gap:.45rem; margin-top:.6rem; }
+  .roulette-wheel { display:grid; place-items:center; width:6.5rem; aspect-ratio:1; margin:1rem auto .3rem;
+    border-radius:50%; color:white; font-size:2rem;
+    background:repeating-conic-gradient(#7135b9 0deg 45deg,#122347 45deg 90deg); border:3px solid #9875bc; }
+  @media (prefers-reduced-motion:no-preference) {
+    .spinning { animation:roulette-turn .65s linear infinite; }
+    @keyframes roulette-turn { to {transform:rotate(360deg)} }
+  }
+  :global(html:not([lang=en])) [lang=en], :global(html[lang=en]) [lang=uk] {display:none}
+</style>

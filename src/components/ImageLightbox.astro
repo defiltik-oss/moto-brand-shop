@@ -1,0 +1,36 @@
+<dialog id="image-lightbox" aria-labelledby="lightbox-title">
+  <header class="lightbox-bar">
+    <h2 id="lightbox-title">Перегляд товару</h2>
+    <form method="dialog"><button class="lightbox-control" type="submit" aria-label="Закрити" autofocus>×</button></form>
+  </header>
+  <div id="lightbox-stage"><img id="lightbox-image" alt="" /></div>
+  <footer class="lightbox-bar lightbox-actions">
+    <div class="lightbox-zoom">
+      <button id="lightbox-smaller" class="lightbox-control" type="button" aria-label="Зменшити">−</button>
+      <output id="lightbox-scale">100%</output>
+      <button id="lightbox-larger" class="lightbox-control" type="button" aria-label="Збільшити">+</button>
+    </div>
+    <button id="lightbox-order" class="btn-primary rounded-xl px-4 py-3 text-sm font-semibold" type="button" hidden>Замовити</button>
+  </footer>
+</dialog>
+<style>
+  #image-lightbox {
+    position: fixed; inset: 0; margin: 0; width: 100%; max-width: none; height: 100dvh; max-height: none;
+    border: 0; overflow: hidden; color: var(--c-fg); background: var(--c-bg);
+    padding: max(.75rem, var(--site-safe-top)) max(1rem, env(safe-area-inset-right)) max(.75rem, var(--site-safe-bottom)) max(1rem, env(safe-area-inset-left));
+  }
+  #image-lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .75rem; }
+  #image-lightbox::backdrop { background: #000c; }
+  .lightbox-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+  .lightbox-bar h2 { font-size: clamp(1rem, 3vw, 1.5rem); font-weight: 700; }
+  #lightbox-stage {
+    position: relative; display: grid; place-items: center; overflow: hidden; min-width: 0; min-height: 0;
+    border: 1px solid var(--c-border); border-radius: 1.25rem;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--c-fg) 12%, var(--c-bg)), var(--c-bg));
+  }
+  #lightbox-image { width: 100%; height: 100%; min-height: 0; object-fit: contain; transform: scale(var(--lightbox-zoom, 1)); }
+  .lightbox-control { min-width: 44px; min-height: 44px; border: 1px solid var(--c-border); border-radius: .8rem; font-size: 1.35rem; cursor: pointer; }
+  .lightbox-control:disabled { opacity: .45; cursor: default; }
+  .lightbox-zoom { display: flex; align-items: center; gap: .45rem; font-variant-numeric: tabular-nums; }
+  .lightbox-zoom output { min-width: 3ch; text-align: center; }
+</style>

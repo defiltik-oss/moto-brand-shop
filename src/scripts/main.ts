@@ -1,12 +1,14 @@
-import { initNavigationDrawer } from './navigationDrawer';
 import { initRoleShop } from './roleShop';
+import { initProfileLab, paintPresence, paintProfileStyle, renderProfileMedals, type PreviewLook } from './profileLab';
 import { createRoleBadge, type ShopRole } from './roleBadge';
 import { newOrderKey, orderBrowserKey } from './orderIdentity';
 import { initTerms } from './terms';
+import { haptic, initHaptics } from './haptics';
 import { initGlass } from './glass';
 import { translations, type Locale } from '../data/i18n';
-import { findCatalogProduct, refreshCatalog, refreshSubscribers, renderCatalog } from './catalog';
+import { findCatalogProduct, initSubscriberEditor, refreshCatalog, refreshSubscribers, renderCatalog } from './catalog';
 import { watchCatalogAdmin } from './catalogAdmin';
+import { initImageLightbox } from './imageLightbox';
 import {
   resolveDiscordRoleStyle,
   parseTagsList,
@@ -14,8 +16,10 @@ import {
   type AchievementDef,
 } from '../data/gamification';
 
+declare const __ALEXOV_PROFILE_LAB__: boolean;
+declare const __ALEXOV_OWNER_PREVIEW__: boolean;
+
 const STORAGE_THEME = 'alexov_theme_v5';
-const STORAGE_PERF = 'alexov_perf_mode_v5';
 const STORAGE_LANG = 'alexov_lang_v6';
 
 export interface UserProfileRecord {
@@ -47,6 +51,7 @@ export interface UserProfileRecord {
 
 let currentLocale: Locale = 'uk';
 let currentUserProfile: UserProfileRecord | null = null;
+let profileLab: ReturnType<typeof initProfileLab>;
 let serverMaintenanceEnabled = false;
 
 function getDict() {
@@ -91,19 +96,6 @@ function applyTheme(theme: 'dark' | 'light') {
   });
 }
 
-function applyPerfMode(enabled: boolean) {
-  document.documentElement.classList.toggle('performance-mode', enabled);
-  try {
-    localStorage.setItem(STORAGE_PERF, enabled ? '1' : '0');
-  } catch {}
-
-  const switchBtn = document.getElementById('drawer-perf-switch');
-  const switchKnob = document.getElementById('drawer-perf-knob');
-  if (switchBtn && switchKnob) {
-    switchBtn.setAttribute('aria-checked', String(enabled));
-    switchKnob.style.transform = enabled ? 'translateX(20px)' : 'translateX(0)';
-  }
-}
 
 /* =========================================================
    2. BILINGUAL SYSTEM (UK DEFAULT / EN)
@@ -118,6 +110,8 @@ function applyLocale(locale: Locale) {
   const dict = getDict();
 
   // Translate all [data-i18n] nodes
+  const topHundredLabel = document.querySelector<HTMLElement>('#profile-top-100 span');
+  if (topHundredLabel) topHundredLabel.textContent = currentLocale === 'en' ? 'TOP-100 · First Hundred' : 'TOP-100 · Перша сотня';
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     if (key && dict[key] !== undefined) {
@@ -173,18 +167,39 @@ function applyLocale(locale: Locale) {
    ========================================================= */
 function initNavigationAndDrawers() {
   // Smooth scrolling for all section links & deterministic active pill state
-  const sectionOrder = ['catalog', 'media', 'promo', 'problems'];
+  const sectionOrder = ['top', 'catalog', 'media', 'promo'];
+  const dock = document.getElementById('shop-section-nav');
+  const links = Array.from(dock?.querySelectorAll<HTMLAnchorElement>('[data-anchor-link]') ?? []);
+  const indicator = dock?.querySelector('.shop-dock-indicator > span');
+  let activeIndex = -1;
+  let stretch: Animation | undefined;
+  const root = document.documentElement;
+  const performanceMode = () => root.classList.contains('performance-mode');
+  const quietMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let manualScrollLockUntil = 0;
 
   function normalizeSectionId(id: string): string {
     if (id === 'youtube') return 'media';
-    if (id === 'support') return 'problems';
     return id;
   }
 
   function setActiveAnchor(sectionId: string) {
     const normalized = normalizeSectionId(sectionId);
-    document.querySelectorAll<HTMLElement>('#header-section-nav [data-anchor-link]').forEach((tab) => {
+    const next = links.findIndex(tab => tab.dataset.anchorLink === normalized);
+    if (!dock || next < 0 || next === activeIndex) return;
+    dock.style.setProperty('--dock-index', String(next));
+    stretch?.cancel();
+    if (activeIndex >= 0 && !quietMotion() && !performanceMode()) {
+      const direction = Math.sign(next - activeIndex);
+      stretch = indicator?.animate([
+        { transform: 'translateX(0) scale(1)' },
+        { transform: `translateX(${direction * -4}px) scale(1.14, .94)`, offset: .34 },
+        { transform: `translateX(${direction * 2}px) scale(.97, 1.025)`, offset: .72 },
+        { transform: 'scaleX(1)' },
+      ], { duration: 310, easing: 'cubic-bezier(.24,.62,.32,1)' });
+    }
+    activeIndex = next;
+    links.forEach((tab) => {
       const linkTarget = tab.getAttribute('data-anchor-link');
       tab.dataset.active = String(linkTarget === normalized);
       if (linkTarget === normalized) tab.setAttribute('aria-current', 'location');
@@ -239,18 +254,21 @@ function initNavigationAndDrawers() {
         e.preventDefault();
         if (rawId === 'top') {
           manualScrollLockUntil = Date.now() + 900;
-          setActiveAnchor('catalog');
+          setActiveAnchor('top');
         } else {
           const normId = normalizeSectionId(rawId);
           manualScrollLockUntil = Date.now() + 950;
           setActiveAnchor(normId);
         }
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        targetEl.scrollIntoView({ behavior: quietMotion() ? 'instant' : 'smooth', block: 'start' });
       }
     });
   });
 
   updateActiveSectionOnScroll();
+  new MutationObserver(() => {
+    if (performanceMode()) stretch?.cancel();
+  }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
   document.querySelectorAll<HTMLButtonElement>('[data-lang-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -266,23 +284,50 @@ function initNavigationAndDrawers() {
 
   const drawer = document.getElementById('settings-drawer');
   const backdrop = document.getElementById('settings-backdrop');
+  const settingsOpener = document.getElementById('open-settings-btn');
+  const dockSetting = document.querySelector<HTMLInputElement>('#drawer-dock-setting');
+  const blackSetting = document.querySelector<HTMLInputElement>('#drawer-black-setting');
+  for (const [control, flag] of [[dockSetting, 'hide-dock'], [blackSetting, 'deep-black']] as const) {
+    if (!control) continue;
+    const apply = () => document.documentElement.toggleAttribute('data-' + flag, control.checked);
+    try { control.checked = localStorage.getItem('alexov-' + flag) === '1'; } catch {}
+    apply();
+    control.addEventListener('change', () => {
+      apply();
+      try { localStorage.setItem('alexov-' + flag, control.checked ? '1' : '0'); } catch {}
+    });
+  }
+
+  // Keep these overlays outside the page's stacking context.
+  if (drawer && backdrop) document.body.append(backdrop, drawer);
 
   function openSettings() {
+    document.dispatchEvent(new Event('alexov:settings-open'));
+    settingsOpener?.setAttribute('aria-expanded', 'true');
+    drawer?.removeAttribute('inert');
     drawer?.classList.remove('translate-x-full');
     backdrop?.classList.remove('opacity-0', 'pointer-events-none');
     backdrop?.classList.add('opacity-100', 'pointer-events-auto');
+    document.getElementById('close-settings-btn')?.focus({ preventScroll: true });
   }
 
   function closeSettings() {
+    if (drawer?.contains(document.activeElement)) settingsOpener?.focus({ preventScroll: true });
+    settingsOpener?.setAttribute('aria-expanded', 'false');
+    drawer?.setAttribute('inert', '');
     drawer?.classList.add('translate-x-full');
     backdrop?.classList.add('opacity-0', 'pointer-events-none');
     backdrop?.classList.remove('opacity-100', 'pointer-events-auto');
   }
 
-  document.getElementById('open-settings-btn')?.addEventListener('click', openSettings);
+  settingsOpener?.addEventListener('click', openSettings);
   document.getElementById('close-settings-btn')?.addEventListener('click', closeSettings);
-  document.getElementById('done-settings-btn')?.addEventListener('click', closeSettings);
   backdrop?.addEventListener('click', closeSettings);
+  document.addEventListener('alexov:navigation-open', closeSettings);
+  document.addEventListener('alexov:settings-close', closeSettings);
+  drawer?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); closeSettings(); }
+  });
 
   document.querySelectorAll<HTMLButtonElement>('[data-theme-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -291,10 +336,6 @@ function initNavigationAndDrawers() {
     });
   });
 
-  document.getElementById('drawer-perf-switch')?.addEventListener('click', () => {
-    const isPerf = document.documentElement.classList.contains('performance-mode');
-    applyPerfMode(!isPerf);
-  });
 }
 
 /* =========================================================
@@ -313,14 +354,14 @@ function initProductGallery() {
         const isBack = view === 'back';
         frontImg!.style.opacity = isBack ? '0' : '1';
         backImg!.style.opacity = isBack ? '1' : '0';
+        frontImg!.style.pointerEvents = isBack ? 'none' : 'auto';
+        backImg!.style.pointerEvents = isBack ? 'auto' : 'none';
+        frontImg!.setAttribute('aria-hidden', String(isBack));
+        backImg!.setAttribute('aria-hidden', String(!isBack));
 
-        frontBtn!.classList.toggle('bg-accent', !isBack);
-        frontBtn!.classList.toggle('text-white', !isBack);
-        frontBtn!.classList.toggle('text-muted', isBack);
-
-        backBtn!.classList.toggle('bg-accent', isBack);
-        backBtn!.classList.toggle('text-white', isBack);
-        backBtn!.classList.toggle('text-muted', !isBack);
+        frontBtn!.setAttribute('aria-pressed', String(!isBack));
+        backBtn!.setAttribute('aria-pressed', String(isBack));
+        gallery.dataset.view = view;
       }
 
       frontBtn.addEventListener('click', (e) => {
@@ -499,56 +540,141 @@ function initYouTubePlaylist() {
   const stageImg = document.getElementById('yt-stage-img') as HTMLImageElement | null;
   const stageTitle = document.getElementById('yt-stage-title');
   const stageBadge = document.getElementById('yt-stage-badge');
+  const slot = document.getElementById('yt-player-slot');
+  const actions = document.getElementById('yt-window-actions');
+  const returnBtn = document.getElementById('yt-window-return');
+  const closeBtn = document.getElementById('yt-window-close');
+  if (!playerStage || !slot || !iframeMount || !actions || !returnBtn || !closeBtn) return;
+  const stage = playerStage;
+  const controls = actions;
+  const returnToVideo = returnBtn;
+  const closeWindow = closeBtn;
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  let mode: 'inline' | 'mini' | 'full' = 'inline';
+  let offscreen = false;
+  let returning = false;
+  let previousFocus: HTMLElement | null = null;
+
+  function setWindow(next: typeof mode) {
+    if (next === mode) return;
+    if (next !== 'inline' && document.fullscreenElement !== stage && !stage.hasAttribute('popover')) {
+      if (typeof stage.showPopover !== 'function') return;
+      stage.setAttribute('popover', 'manual');
+      try { stage.showPopover(); }
+      catch { stage.removeAttribute('popover'); return; }
+    }
+    mode = next;
+    if (mode === 'inline') {
+      if (stage.hasAttribute('popover')) stage.hidePopover();
+      stage.removeAttribute('popover');
+      delete stage.dataset.playerWindow;
+    } else stage.dataset.playerWindow = mode;
+    controls.hidden = mode === 'inline';
+    returnToVideo.hidden = mode !== 'mini';
+    const english = document.documentElement.lang === 'en';
+    returnToVideo.textContent = english ? 'Back to video' : 'До відео';
+    closeWindow.setAttribute('aria-label', mode === 'full'
+      ? (english ? 'Exit fullscreen' : 'Вийти з повноекранного режиму')
+      : (english ? 'Close player' : 'Закрити плеєр'));
+  }
+
+  function updateWindow() {
+    if (mode === 'full') return;
+    setWindow(offscreen && !returning && iframeMount?.firstElementChild ? 'mini' : 'inline');
+  }
+
+  const observer = new IntersectionObserver(([entry]) => {
+    offscreen = !entry.isIntersecting;
+    if (!offscreen) returning = false;
+    updateWindow();
+  }, {rootMargin: '-64px 0px -72px'});
+  observer.observe(slot);
+
+  const exitFullscreen = () => {
+    if (document.fullscreenElement === stage) {
+      void document.exitFullscreen().catch(() => {});
+      return;
+    }
+    setWindow('inline');
+    previousFocus?.focus({preventScroll: true});
+    updateWindow();
+  };
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement === stage) setWindow('full');
+    else if (mode === 'full' && !stage.hasAttribute('popover')) exitFullscreen();
+  }, options);
+  closeWindow.addEventListener('click', () => {
+    if (mode === 'full') exitFullscreen();
+    else {
+      iframeMount.replaceChildren();
+      coverLayer?.classList.remove('hidden');
+      updateWindow();
+    }
+  }, options);
+  returnToVideo.addEventListener('click', () => {
+    returning = true;
+    slot.scrollIntoView({block: 'center'});
+    updateWindow();
+    fullscreenBtn?.focus({preventScroll: true});
+  }, options);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || mode === 'inline') return;
+    event.preventDefault();
+    closeWindow.click();
+  }, options);
+  document.addEventListener('alexov:activate', updateWindow, options);
+  document.addEventListener('astro:before-swap', () => { observer.disconnect(); events.abort(); }, { once: true });
 
   function mountYouTubeIframe(ytId: string) {
-    if (!iframeMount || !ytId) return;
-    if (coverLayer) {
-      coverLayer.classList.add('hidden');
-    }
-    iframeMount.innerHTML = `<iframe
-      src="https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1"
-      title="YouTube video player"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-      allowfullscreen
-      class="w-full h-full border-0"
-    ></iframe>`;
+    if (!iframeMount || !/^[\w-]{11}$/.test(ytId)) return;
+    const existing = iframeMount.querySelector('iframe');
+    if (existing?.dataset.videoId === ytId) return;
+    const selected = Array.from(items).find(item => item.dataset.ytId === ytId);
+    const src = new URL('https://www.youtube.com/embed/' + ytId);
+    src.search = new URLSearchParams({ autoplay: '1', rel: '0', playsinline: '1', fs: '0', start: selected?.dataset.ytStart || '0' }).toString();
+    const iframe = document.createElement('iframe');
+    iframe.src = src.href;
+    iframe.dataset.videoId = ytId;
+    iframe.title = 'YouTube';
+    iframe.allow = 'autoplay; encrypted-media; picture-in-picture; web-share';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.className = 'block w-full h-full border-0';
+    coverLayer?.classList.add('hidden');
+    iframeMount.replaceChildren(iframe);
+    updateWindow();
   }
 
   coverLayer?.addEventListener('click', () => {
-    const activeId = playerStage?.getAttribute('data-active-yt-id') || 'D6lvcRNs1jM';
+    const activeId = playerStage?.getAttribute('data-active-yt-id') || '';
     mountYouTubeIframe(activeId);
   });
 
   playTrigger?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const activeId = playerStage?.getAttribute('data-active-yt-id') || 'D6lvcRNs1jM';
+    const activeId = playerStage?.getAttribute('data-active-yt-id') || '';
     mountYouTubeIframe(activeId);
   });
 
-  fullscreenBtn?.addEventListener('click', () => {
-    const activeId = playerStage?.getAttribute('data-active-yt-id') || 'D6lvcRNs1jM';
+  fullscreenBtn?.addEventListener('click', async () => {
+    const activeId = playerStage?.getAttribute('data-active-yt-id') || '';
     if (iframeMount && !iframeMount.querySelector('iframe')) {
       mountYouTubeIframe(activeId);
     }
-    const target = (iframeMount?.querySelector('iframe') || playerStage) as any;
-    if (target) {
-      const reqFs =
-        target.requestFullscreen ||
-        target.webkitRequestFullscreen ||
-        target.mozRequestFullScreen ||
-        target.msRequestFullscreen;
-      if (reqFs) {
-        reqFs.call(target).catch(() => {});
-      }
-    }
+    previousFocus = fullscreenBtn;
+    setWindow('inline');
+    try { await stage.requestFullscreen(); }
+    catch { setWindow('full'); }
+    closeWindow.focus({preventScroll: true});
   });
 
   items.forEach((item) => {
     item.addEventListener('click', () => {
-      items.forEach((i) => i.classList.remove('active'));
+      items.forEach((i) => { i.classList.remove('active'); i.hidden = false; });
+      item.hidden = true;
       item.classList.add('active');
 
-      const ytId = item.getAttribute('data-yt-id') || 'D6lvcRNs1jM';
+      const ytId = item.getAttribute('data-yt-id') || '';
       const thumb = item.getAttribute('data-yt-thumb') || '';
       const titleKey = item.getAttribute('data-i18n-title-key') || '';
       const badgeKey = item.getAttribute('data-i18n-badge-key') || '';
@@ -557,9 +683,8 @@ function initYouTubePlaylist() {
 
       playerStage?.setAttribute('data-active-yt-id', ytId);
 
-      const url = `https://youtu.be/${ytId}`;
-      if (stageCta) stageCta.href = url;
-      if (stageImg && thumb) stageImg.src = thumb;
+      if (stageCta && item.dataset.ytUrl) stageCta.href = item.dataset.ytUrl;
+      if (stageImg && thumb) { stageImg.src = thumb; stageImg.alt = titleEl?.textContent || ''; }
 
       if (stageTitle) {
         if (titleKey) stageTitle.setAttribute('data-i18n', titleKey);
@@ -596,6 +721,8 @@ function initOrderModal() {
   const nextStepBtn = document.getElementById('order-next-step-btn');
   const prevStepBtn = document.getElementById('order-prev-step-btn');
   const paymentAmountDisplay = document.getElementById('payment-amount-display');
+  const quantityInput = document.querySelector<HTMLInputElement>('#order-quantity');
+  const unitPriceDisplay = document.getElementById('order-unit-price');
 
   // Copy card button
   const copyCardBtn = document.getElementById('copy-card-btn');
@@ -627,6 +754,29 @@ function initOrderModal() {
   let submitting = false;
   const browserKey = orderBrowserKey();
   let submissionKey: string | undefined;
+  let unitPrice = 0;
+
+  function readOrderTotal() {
+    const value = quantityInput?.value.trim() ?? '1';
+    const quantity = Number(value);
+    const total = quantity * unitPrice;
+    return /^\d+$/.test(value) && Number.isSafeInteger(quantity) && quantity > 0 &&
+      Number.isSafeInteger(total) && total > 0 ? { quantity, total } : null;
+  }
+
+  function renderOrderTotal() {
+    const amount = readOrderTotal();
+    const format = new Intl.NumberFormat(currentLocale === 'en' ? 'en-US' : 'uk-UA');
+    if (unitPriceDisplay) unitPriceDisplay.textContent = `${format.format(unitPrice)} ₴ ${getDict()['order.perUnit']}`;
+    if (itemPrice) itemPrice.textContent = amount ? `${format.format(amount.total)} ₴` : '—';
+    if (paymentAmountDisplay) paymentAmountDisplay.textContent = amount ? `${format.format(amount.total)} ${currentLocale === 'en' ? 'UAH' : 'грн'}` : '—';
+  }
+
+  quantityInput?.addEventListener('input', () => {
+    submissionKey = undefined;
+    if (attachedReceiptFile) resetReceiptState();
+    renderOrderTotal();
+  });
 
   function syncOrderButtons() {
     const blocked = !attachedReceiptFile || submitting;
@@ -681,11 +831,7 @@ function initOrderModal() {
         if (num2) num2.className = 'w-4 h-4 rounded-full bg-sky-400 text-black text-[10px] font-black flex items-center justify-center shrink-0';
       }
 
-      // Update payment display
-      const currentPrice = itemPrice?.textContent?.trim() || '300 ₴';
-      if (paymentAmountDisplay) {
-        paymentAmountDisplay.textContent = currentPrice.includes('₴') ? currentPrice.replace('₴', 'грн') : `${currentPrice} грн`;
-      }
+      renderOrderTotal();
     }
   }
 
@@ -708,6 +854,13 @@ function initOrderModal() {
 
   function handleReceiptFile(file: File) {
     if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 1_900_000) {
+      resetReceiptState();
+      showToastNotification(currentLocale === 'en'
+        ? 'Upload a receipt image smaller than 1.9 MB so we can retain the proof of payment.'
+        : 'Завантажте зображення чека до 1,9 МБ, щоб ми зберегли підтвердження оплати.', 'error');
+      return;
+    }
     attachedReceiptFile = file;
     submissionKey = undefined;
 
@@ -736,10 +889,22 @@ function initOrderModal() {
     syncOrderButtons();
   }
 
-  function openModal(productId: string, initialColor?: string) {
+  let customPlate: {id?: string; config?: unknown; price: number} | undefined;
+  document.addEventListener('alexov:plate-order', event => {
+    const plate = (event as CustomEvent<NonNullable<typeof customPlate>>).detail;
+    openModal(plate.id ?? 'custom-plate', undefined, plate);
+  });
+
+  function openModal(productId: string, initialColor?: string, plate?: typeof customPlate) {
     if (submitting) return;
     submissionKey = undefined;
-    const product = findCatalogProduct(productId);
+    const product = plate ? {
+      id: productId, titleUk: productId === 'storm-ready-plate' ? (currentLocale === 'en' ? 'Corso Storm 2500 front plate' : 'Готовий щиток Corso Storm 2500') :
+        productId === 'storm-custom-plate' ? (currentLocale === 'en' ? 'Custom Storm plate' : 'Кастомний щиток Storm') :
+        (currentLocale === 'en' ? 'Custom number plate' : 'Кастомна табличка'),
+      priceUah: String(plate.price), buttonAction: 'order', colorVariants: [],
+    } as NonNullable<ReturnType<typeof findCatalogProduct>> : findCatalogProduct(productId);
+    customPlate = plate;
     if (!product || product.buttonAction === 'disabled') {
       showToastNotification('Замовлення цього товару зараз недоступне!', 'info');
       return;
@@ -749,7 +914,9 @@ function initOrderModal() {
 
     if (product) {
       if (itemName) itemName.textContent = dict[`product.${product.id}.title`] || product.titleUk;
-      if (itemPrice) itemPrice.textContent = `${product.priceUah || '300'} ₴`;
+      unitPrice = plate?.price ?? product.price ?? Number(product.priceUah?.replace(/[^\d]/g, '') || '0');
+      if (quantityInput) quantityInput.value = '1';
+      renderOrderTotal();
       if (productIdInput) productIdInput.value = product.id;
 
       // Поле «Ім'я» має бути строго порожнім за замовчуванням (вводиться вручну)
@@ -848,6 +1015,11 @@ function initOrderModal() {
 
   // Step navigation
   nextStepBtn?.addEventListener('click', () => {
+    if (!readOrderTotal()) {
+      showToastNotification(getDict()['order.invalidQuantity'], 'error');
+      quantityInput?.focus();
+      return;
+    }
     const nameInput = document.getElementById('order-client-name') as HTMLInputElement | null;
     const phoneInput = document.getElementById('order-client-phone') as HTMLInputElement | null;
     const cityInput = document.getElementById('order-client-city') as HTMLInputElement | null;
@@ -855,6 +1027,27 @@ function initOrderModal() {
     const name = nameInput?.value.trim() || '';
     const phone = phoneInput?.value.trim() || '';
     const city = cityInput?.value.trim() || '';
+
+    if (name.split(/\s+/).length < 2 || !name.split(/\s+/)
+        .every(part => /^[\p{L}][\p{L}\p{M}'’.-]*$/u.test(part))) {
+      showToastNotification(currentLocale === 'en'
+        ? 'Enter your first and last name.' : 'Вкажіть ім’я та прізвище.', 'error');
+      nameInput?.focus();
+      return;
+    }
+    if (phone.replace(/\D/g, '').length < 10 || phone.replace(/\D/g, '').length > 15) {
+      showToastNotification(currentLocale === 'en'
+        ? 'Enter a valid phone number.' : 'Вкажіть правильний номер телефону.', 'error');
+      phoneInput?.focus();
+      return;
+    }
+    if (city.length < 5) {
+      showToastNotification(currentLocale === 'en'
+        ? 'Enter the city and delivery branch or parcel locker.'
+        : 'Вкажіть місто та відділення або поштомат для доставки.', 'error');
+      cityInput?.focus();
+      return;
+    }
 
     if (!name) {
       showToastNotification('Будь ласка, введіть ваше ім\'я (ПІБ)!', 'error');
@@ -952,14 +1145,24 @@ function initOrderModal() {
     }
 
     const prodTitle = itemName?.textContent || 'Щиток на самокат «Vinnytsia Stunt Team»';
-    const priceStr = itemPrice?.textContent?.replace(/[^\d]/g, '') || '300';
+    const amount = readOrderTotal();
+    if (!amount) {
+      setStep(1);
+      showToastNotification(getDict()['order.invalidQuantity'], 'error');
+      quantityInput?.focus();
+      return;
+    }
+    const priceStr = String(amount.total);
     const name = (document.getElementById('order-client-name') as HTMLInputElement)?.value.trim() || '';
     const phone = (document.getElementById('order-client-phone') as HTMLInputElement)?.value.trim() || '';
     const city = (document.getElementById('order-client-city') as HTMLInputElement)?.value.trim() || '';
     const tg = telegramInput?.value.trim() || '';
     const isColorItem = Boolean(currentProduct?.colorVariants?.length);
 
-    if (!name || !phone || !city) {
+    if (name.split(/\s+/).length < 2 || !name.split(/\s+/)
+        .every(part => /^[\p{L}][\p{L}\p{M}'’.-]*$/u.test(part))
+        || phone.replace(/\D/g, '').length < 10 || phone.replace(/\D/g, '').length > 15
+        || city.length < 5) {
       showToastNotification('Будь ласка, заповніть усі обов\'язкові дані доставки на Кроці 1!', 'error');
       setStep(1);
       return;
@@ -977,11 +1180,15 @@ function initOrderModal() {
       formData.append('submissionKey', submissionKey ??= newOrderKey());
       formData.append('productTitle', prodTitle);
       if (currentProduct?.id) formData.set('productId', currentProduct.id);
+      if (customPlate) {
+        formData.set('productId', 'premium-cart');
+        formData.set('cart', JSON.stringify([{id:customPlate.id ?? 'custom-plate', qty:amount.quantity, config:customPlate.config}]));
+      }
       if (isColorItem) formData.set('colorId', selectedColor);
 
       formData.append('color', isColorItem ? selectedColorName : '');
       formData.append('size', !isColorItem ? selectedSize : '');
-      formData.append('qty', '1');
+      formData.set('qty', String(amount.quantity));
       formData.append('price', priceStr);
       formData.append('totalAmount', priceStr);
       formData.append('fullName', name);
@@ -1007,6 +1214,31 @@ function initOrderModal() {
         showToastNotification(currentLocale === 'en'
           ? 'The product, price or color changed. Contact support if you already paid.'
           : 'Товар, ціна або колір змінилися. Якщо ви вже оплатили, зверніться до підтримки.', 'error');
+        return;
+      }
+      if (data?.error === 'invalid-quantity') {
+        setStep(1);
+        showToastNotification(getDict()['order.invalidQuantity'], 'error');
+        quantityInput?.focus();
+        return;
+      }
+      if (data?.error === 'order-rate-limited') {
+        showToastNotification(currentLocale === 'en'
+          ? 'Order limit reached. Wait up to 10 minutes, or contact support if you already paid.'
+          : 'Досягнуто ліміту замовлень. Зачекайте до 10 хвилин або зверніться до підтримки, якщо вже оплатили.', 'error');
+        return;
+      }
+      if (data?.error === 'invalid-customer-details' || data?.error === 'incomplete-order') {
+        setStep(1);
+        showToastNotification(currentLocale === 'en'
+          ? 'Check your full name, phone number and delivery address.'
+          : 'Перевірте ім’я та прізвище, телефон і адресу доставки.', 'error');
+        return;
+      }
+      if (data?.error === 'invalid-receipt') {
+        showToastNotification(currentLocale === 'en'
+          ? 'Choose a valid receipt image smaller than 1.9 MB, such as PNG or JPEG.'
+          : 'Оберіть коректне зображення чека до 1,9 МБ, наприклад PNG або JPEG.', 'error');
         return;
       }
       if (!res.ok || !data?.ok || typeof data.orderNumber !== 'string') throw new Error('Order rejected');
@@ -1218,6 +1450,13 @@ function bindAvatarElement(
 }
 
 function renderUserProfile(profile: UserProfileRecord | null) {
+  if (__ALEXOV_PROFILE_LAB__) {
+    const preview = document.getElementById('leaderboard-profile-preview');
+    if (preview) preview.hidden = !profile;
+  }
+  document.querySelectorAll<HTMLElement>('[data-owner-game-link]').forEach(link => {
+    link.hidden = !isAdminUser(profile);
+  });
   const dict = getDict();
 
   const headerLoginBtn = document.getElementById('header-login-btn');
@@ -1294,7 +1533,7 @@ function renderUserProfile(profile: UserProfileRecord | null) {
   if (modalNameMarquee1) modalNameMarquee1.textContent = fullName;
   if (modalNameMarquee2) modalNameMarquee2.textContent = fullName;
 
-  const isLongName = fullName.length > 15;
+  const isLongName = !__ALEXOV_PROFILE_LAB__ && fullName.length > 15;
   if (isLongName) {
     modalNameStatic?.classList.add('hidden');
     modalMarqueeWrap?.classList.remove('hidden');
@@ -1309,16 +1548,25 @@ function renderUserProfile(profile: UserProfileRecord | null) {
 
   const modalRolesEl = document.getElementById('modal-user-roles');
   const activeRolesStr = combineRoles(profile.roles, profile.tags);
+  if (__ALEXOV_PROFILE_LAB__) {
+    renderProfileMedals(document.getElementById('profile-achievement-medals'), profile.rewards ?? [], currentLocale === 'en');
+  }
   if (modalRolesEl) {
     modalRolesEl.innerHTML = renderDiscordRolesHtml(activeRolesStr);
   }
   const medal = document.querySelector<HTMLDetailsElement>('#profile-founder-medal');
+  const firstHundred = document.querySelector<HTMLElement>('#profile-top-100');
+  if (firstHundred) {
+    firstHundred.hidden = !profile.rewards?.includes('top-100');
+    firstHundred.querySelector('span')!.textContent = currentLocale === 'en' ? 'TOP-100 · First Hundred' : 'TOP-100 · Перша сотня';
+  }
   if (medal) {
     medal.hidden = !profile.rewards?.includes('founder-50');
     if (medal.hidden) medal.open = false;
   }
   const activeBadge = document.getElementById('modal-active-shop-role');
-  activeBadge?.replaceChildren(...(profile.activeRole ? [createRoleBadge(profile.activeRole)] : []));
+  const displayedRole = __ALEXOV_PROFILE_LAB__ && profileLab?.role !== undefined ? profileLab.role : profile.activeRole;
+  activeBadge?.replaceChildren(...(displayedRole ? [createRoleBadge(displayedRole)] : []));
   const roleSelect = document.querySelector<HTMLSelectElement>('#profile-role-select');
   if (roleSelect) {
     const owned = profile.ownedRoles ?? [];
@@ -1356,7 +1604,9 @@ function renderUserProfile(profile: UserProfileRecord | null) {
   if (modalTokens) modalTokens.textContent = String(tokensCount);
   const jetModalBalance = document.getElementById('jet-modal-balance');
   if (jetModalBalance) jetModalBalance.textContent = String(tokensCount);
-  if (modalLevel) modalLevel.textContent = `LVL ${profile.level ?? 1} · ${profile.xp ?? 50} XP`;
+  if (modalLevel) modalLevel.textContent = __ALEXOV_PROFILE_LAB__
+    ? `${currentLocale === 'en' ? 'Level' : 'Рівень'} ${profile.level ?? 1}`
+    : `LVL ${profile.level ?? 1} · ${profile.xp ?? 50} XP`;
   if (modalRank) {
     const primaryRole = parseTagsList(activeRolesStr)[0] || 'RIDER';
     modalRank.textContent = primaryRole;
@@ -1641,8 +1891,10 @@ function initProfileWallet() {
   };
 }
 
-type RankedRider = Pick<UserProfileRecord, 'id' | 'firstName' | 'lastName' | 'username' | 'photoUrl' | 'tokens' | 'level' | 'roles' | 'tags' | 'rewards' | 'frameId' | 'frameColor'> & {
+type RankedRider = Pick<UserProfileRecord, 'firstName' | 'lastName' | 'photoUrl' | 'tokens' | 'level' | 'roles' | 'tags' | 'rewards' | 'frameId' | 'frameColor' | 'ownedRoles' | 'activeRole'> & {
   rank: number;
+  daysInProject: number;
+  previewLook?: PreviewLook;
 };
 
 function initLeaderboard() {
@@ -1653,13 +1905,59 @@ function initLeaderboard() {
   const avatar = document.querySelector<HTMLImageElement>('#rider-avatar');
   const initials = document.getElementById('rider-initials');
   const name = document.getElementById('rider-name');
-  const handle = document.getElementById('rider-handle');
   const rank = document.getElementById('rider-rank');
   const tokens = document.getElementById('rider-tokens');
   const level = document.getElementById('rider-level');
+  const days = document.getElementById('rider-days');
+  const activeRole = document.getElementById('rider-active-role');
   const roles = document.getElementById('rider-roles');
   const achievements = document.getElementById('rider-achievements');
-  if (!leaderboard || !card || !status || !list || !name || !handle || !rank || !tokens || !level || !roles || !achievements) return;
+  if (!leaderboard || !card || !status || !list || !name || !rank || !tokens || !days || !activeRole || !roles || !achievements) return;
+
+  const openRider = (rider: RankedRider, selfPreview = false) => {
+    const english = currentLocale === 'en';
+    const fullName = [rider.firstName, rider.lastName].filter(Boolean).join(' ') || (english ? 'Rider' : 'Гравець');
+    bindAvatarElement(avatar, initials, rider.photoUrl, computeInitials(rider.firstName, rider.lastName));
+    const avatarFrame = avatar?.closest<HTMLElement>('.rider-avatar') ?? null;
+    applyAvatarFrame(avatarFrame, rider);
+    if (__ALEXOV_PROFILE_LAB__) {
+      const look = selfPreview ? profileLab?.look : rider.previewLook;
+      paintProfileStyle(card, avatarFrame, look?.outfit);
+      paintPresence(document.getElementById('rider-presence'), Boolean(look?.online), english);
+      const customStatus = document.getElementById('rider-profile-status');
+      if (customStatus) {
+        customStatus.textContent = look?.status ?? '';
+        customStatus.hidden = !look?.status;
+      }
+      const profileLevel = document.getElementById('rider-profile-level');
+      if (profileLevel) profileLevel.textContent = `${english ? 'Level' : 'Рівень'} ${rider.level}`;
+      renderProfileMedals(document.getElementById('rider-achievement-medals'), rider.rewards ?? [], english);
+    }
+    name.textContent = fullName;
+    rank.textContent = selfPreview ? '—' : '#' + rider.rank;
+    tokens.textContent = Number(rider.tokens).toLocaleString(__ALEXOV_PROFILE_LAB__ ? currentLocale : 'uk-UA') + ' JET';
+    if (level) level.textContent = String(rider.level);
+    days.textContent = String(Math.max(0, Number(rider.daysInProject) || 0));
+    activeRole.replaceChildren();
+    if (rider.activeRole) activeRole.append(createRoleBadge(rider.activeRole));
+    else activeRole.textContent = __ALEXOV_PROFILE_LAB__ && english ? 'No active role' : 'Активної ролі немає';
+    roles.replaceChildren();
+    for (const owned of rider.ownedRoles || []) roles.append(createRoleBadge(owned));
+    if (!rider.ownedRoles?.length) roles.textContent = __ALEXOV_PROFILE_LAB__ && english ? 'No purchased roles' : 'Придбаних ролей немає';
+    achievements.innerHTML = renderUserAchievementsHtml(rider.rewards ?? []);
+    card.showModal();
+    card.scrollTop = 0;
+  };
+  const previewLink = __ALEXOV_PROFILE_LAB__ ? document.getElementById('leaderboard-profile-preview') : null;
+  previewLink?.addEventListener('click', () => {
+    if (!currentUserProfile) return;
+    const profile = currentUserProfile;
+    const ownedRoles = [...(profile.ownedRoles ?? [])];
+    const role = profileLab?.role === undefined ? profile.activeRole : profileLab.role;
+    if (role && !ownedRoles.some(item => item.id === role.id)) ownedRoles.push(role);
+    openRider({ ...profile, ownedRoles, activeRole: role, rank: 0,
+      daysInProject: Math.floor((Date.now() - Date.parse(profile.createdAt ?? '')) / 86_400_000) }, true);
+  });
 
   let pending: AbortController | undefined;
   leaderboard.addEventListener('close', () => pending?.abort());
@@ -1676,48 +1974,42 @@ function initLeaderboard() {
     const request = new AbortController();
     pending = request;
     list.replaceChildren();
+    if (previewLink) {
+      previewLink.textContent = currentLocale === 'en' ? 'Preview your profile as a visitor' : 'Переглянути свій профіль очима іншого райдера';
+      paintProfileStyle(previewLink, null, profileLab?.look.outfit);
+    }
     status.textContent = getDict()['jet.leaderboardLoading'];
     leaderboard.showModal();
     try {
-      const response = await fetch('/api/leaderboard', { signal: request.signal });
+      const response = await fetch('/api/leaderboard', { signal: request.signal, cache: 'no-store' });
       if (!response.ok) throw new Error('Leaderboard request failed');
       const { leaderboard: riders } = await response.json() as { leaderboard: RankedRider[] };
       if (request.signal.aborted) return;
       status.textContent = riders.length ? '' : getDict()['jet.leaderboardEmpty'];
       for (const rider of riders) {
-        const fullName = [rider.firstName, rider.lastName].filter(Boolean).join(' ') || 'Rider';
-        const username = rider.username ? '@' + rider.username.replace(/^@/, '') : getDict()['auth.noUsername'];
-        const riderInitials = computeInitials(rider.firstName, rider.lastName, rider.username);
+        const fullName = [rider.firstName, rider.lastName].filter(Boolean).join(' ') || (currentLocale === 'en' ? 'Rider' : 'Гравець');
+        const riderInitials = computeInitials(rider.firstName, rider.lastName);
         const row = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'rider-row liquid-pill';
         button.innerHTML = `<span class="rider-row-rank"></span>
           <span class="rider-avatar"><img class="hidden" alt="" loading="lazy"><span></span></span>
-          <span class="rider-row-name"><strong></strong><small></small></span>
+          <span class="rider-row-name"><strong></strong><span class="rider-row-active-role"></span></span>
           <span class="rider-row-tokens"></span>`;
         const rowRank = button.querySelector('.rider-row-rank')!;
         rowRank.textContent = '#' + rider.rank;
         button.dataset.rank = String(rider.rank);
-        if (String(rider.id) === String(currentUserProfile?.id)) button.classList.add('rider-row-self');
         button.querySelector('strong')!.textContent = fullName;
-        button.querySelector('small')!.textContent = username;
+        if (rider.activeRole) {
+          button.setAttribute('data-active-role', '');
+          button.querySelector('.rider-row-active-role')?.append(createRoleBadge(rider.activeRole));
+        }
         button.querySelector('.rider-row-tokens')!.textContent = rider.tokens + ' JET';
         bindAvatarElement(button.querySelector('img'), button.querySelector('.rider-avatar span'), rider.photoUrl, riderInitials);
         applyAvatarFrame(button.querySelector('.rider-avatar'), rider);
-        button.addEventListener('click', () => {
-          bindAvatarElement(avatar, initials, rider.photoUrl, riderInitials);
-          applyAvatarFrame(avatar?.closest<HTMLElement>('.rider-avatar') ?? null, rider);
-          name.textContent = fullName;
-          handle.textContent = username;
-          rank.textContent = '#' + rider.rank;
-          tokens.textContent = rider.tokens + ' JET';
-          level.textContent = 'LVL ' + rider.level;
-          roles.innerHTML = renderDiscordRolesHtml(combineRoles(rider.roles, rider.tags));
-          achievements.innerHTML = renderUserAchievementsHtml(rider.rewards ?? []);
-          card.scrollTop = 0;
-          card.showModal();
-        });
+        if (__ALEXOV_PROFILE_LAB__) paintProfileStyle(button, button.querySelector('.rider-avatar'), rider.previewLook?.outfit);
+        button.addEventListener('click', () => openRider(rider));
         row.append(button);
         list.append(row);
       }
@@ -1745,8 +2037,9 @@ function initActivityTimer() {
   let nextCheck = 0;
   let readyAt = 0;
   let queuedTaps = 0;
-  let tapCooldownUntil = 0;
   let nextTapTimer: ReturnType<typeof setTimeout> | undefined;
+  let activeRequest: Promise<void> | undefined;
+  let exchanging = false;
   let stateOwner: string | undefined;
 
   const visible = () => !document.hidden && currentUserProfile && wallet && !wallet.classList.contains('hidden')
@@ -1760,13 +2053,13 @@ function initActivityTimer() {
         ? String(Math.floor(remaining / 60)) + ':' + String(remaining % 60).padStart(2, '0')
         : localized('Нагорода доступна', 'Reward available');
     }
-    if (units) units.textContent = String(state?.jetiki ?? '—');
+    if (units) units.textContent = String(state ? state.jetiki + queuedTaps * 10 : '-');
     if (claim) claim.disabled = !state || !!pending || remaining > 0;
-    if (tap) tap.disabled = !state || stateOwner !== String(currentUserProfile?.id);
-    if (exchange) exchange.disabled = !state || state.jetiki < 100 || !!pending;
+    if (tap) tap.disabled = !state || exchanging || stateOwner !== String(currentUserProfile?.id);
+    if (exchange) exchange.disabled = !state || state.jetiki + queuedTaps * 10 < 100 || exchanging;
   }
 
-  async function request(action: string) {
+  async function sendRequest(action: string, count = 1) {
     const user = currentUserProfile;
     if (!visible() || !user || pending) return;
     const controller = new AbortController();
@@ -1777,12 +2070,11 @@ function initActivityTimer() {
     try {
       const response = await fetch('/api/jet/' + action, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, initData: extractTelegramWebAppUser()?.initData || '' }),
+        body: JSON.stringify({ userId: user.id, initData: extractTelegramWebAppUser()?.initData || '', ...(action === 'tap' ? { count } : {}) }),
         signal: controller.signal,
       });
       const data = await response.json();
       if (action === 'tap' && response.status === 429) {
-        queuedTaps = 0;
         if (status) status.textContent = localized('Ліміт тапів. Спробуйте пізніше.', 'Tap limit reached. Try again later.');
         return;
       }
@@ -1793,6 +2085,7 @@ function initActivityTimer() {
       readyAt = Date.now() + data.nextRewardIn * 1000;
       if (status) status.textContent = data.exchanged ? localized('Обмін виконано.', 'Exchange complete.')
         : data.credited ? '+50 JET' : '';
+      if (data.credited || data.exchanged) haptic('reward');
       if (currentUserProfile && (data.credited || data.exchanged || currentUserProfile.tokens !== data.tokens)) {
         currentUserProfile.tokens = data.tokens;
         renderUserProfile(currentUserProfile);
@@ -1806,28 +2099,36 @@ function initActivityTimer() {
       if (pending === controller) {
         pending = undefined;
         draw();
-        if (action === 'tap') tapCooldownUntil = Date.now() + 250;
-        sendNextTap();
+        if (queuedTaps && !exchanging) scheduleTapBatch();
       }
     }
   }
 
-  function sendNextTap() {
-    if (!visible() || stateOwner !== String(currentUserProfile?.id)) {
-      queuedTaps = 0;
-      return;
-    }
-    if (pending || !queuedTaps) return;
-    const wait = tapCooldownUntil - Date.now();
-    if (wait > 0) {
-      if (nextTapTimer === undefined) nextTapTimer = setTimeout(() => {
-        nextTapTimer = undefined;
-        sendNextTap();
-      }, wait);
-      return;
-    }
-    queuedTaps--;
-    void request('tap');
+  function request(action: string, count = 1) {
+    if (pending) return activeRequest ?? Promise.resolve();
+    const task = sendRequest(action, count);
+    activeRequest = task;
+    void task.finally(() => { if (activeRequest === task) activeRequest = undefined; });
+    return task;
+  }
+
+  function scheduleTapBatch() {
+    if (nextTapTimer !== undefined || !queuedTaps) return;
+    nextTapTimer = setTimeout(() => {
+      nextTapTimer = undefined;
+      void flushTaps();
+    }, 1200);
+  }
+
+  async function flushTaps() {
+    clearTimeout(nextTapTimer);
+    nextTapTimer = undefined;
+    if (pending) await activeRequest;
+    if (!queuedTaps || !visible() || stateOwner !== String(currentUserProfile?.id)) return;
+    const count = queuedTaps;
+    queuedTaps = 0;
+    draw();
+    await request('tap', count);
   }
 
   function tick() {
@@ -1837,7 +2138,6 @@ function initActivityTimer() {
       state = undefined;
     }
     draw();
-    sendNextTap();
     if (Date.now() >= nextCheck) void request('heartbeat');
   }
   function stop() {
@@ -1859,10 +2159,24 @@ function initActivityTimer() {
 
   const options = { signal: lifecycle.signal };
   claim?.addEventListener('click', () => void request('activity-reward'), options);
-  exchange?.addEventListener('click', () => void request('exchange'), options);
+  exchange?.addEventListener('click', () => {
+    if (exchanging) return;
+    exchanging = true;
+    draw();
+    void (async () => {
+      try {
+        await flushTaps();
+        if (pending) await activeRequest;
+        if (state && state.jetiki >= 100) await request('exchange');
+      } finally { exchanging = false; draw(); }
+    })();
+  }, options);
   tap?.addEventListener('click', () => {
+    if (queuedTaps >= 5 || exchanging || !visible() || !state || stateOwner !== String(currentUserProfile?.id)) return;
     queuedTaps++;
-    sendNextTap();
+    haptic('tap');
+    draw();
+    scheduleTapBatch();
   }, options);
   document.addEventListener('visibilitychange', resume, options);
   document.addEventListener('alexov:wallet-open', () => { nextCheck = 0; tick(); }, options);
@@ -1875,7 +2189,6 @@ function initActivityTimer() {
 function initTelegramAuthAndProfile(navigation: ReturnType<typeof initProfileWallet>) {
   const modal = document.getElementById('profile-modal');
   const settingsDrawer = document.getElementById('settings-drawer');
-  const settingsBackdrop = document.getElementById('settings-backdrop');
 
   let previousFocus: HTMLElement | null = null;
 
@@ -1890,9 +2203,7 @@ function initTelegramAuthAndProfile(navigation: ReturnType<typeof initProfileWal
       renderUserProfile(currentUserProfile);
     }
 
-    settingsDrawer?.classList.add('translate-x-full');
-    settingsBackdrop?.classList.add('opacity-0', 'pointer-events-none');
-    settingsBackdrop?.classList.remove('opacity-100', 'pointer-events-auto');
+    if (settingsDrawer && !settingsDrawer.inert) document.dispatchEvent(new Event('alexov:settings-close'));
 
     modal?.classList.remove('opacity-0', 'pointer-events-none');
     modal?.classList.add('opacity-100', 'pointer-events-auto');
@@ -2028,41 +2339,80 @@ async function refreshCurrentProfile() {
 
 function bootstrapApp() {
   let savedTheme: 'dark' | 'light' = 'dark';
-  let savedPerf = true;
   let savedLang: Locale = 'uk';
 
   try {
     savedTheme = localStorage.getItem(STORAGE_THEME) === 'light' ? 'light' : 'dark';
-    const storedPerf = localStorage.getItem(STORAGE_PERF);
-    savedPerf = storedPerf !== '0' && storedPerf !== 'false';
     const rawLang = localStorage.getItem(STORAGE_LANG);
     savedLang = rawLang === 'en' ? 'en' : 'uk';
   } catch {}
 
+  const performanceSwitch = document.querySelector<HTMLButtonElement>('#drawer-perf-switch');
+  const performanceKnob = document.getElementById('drawer-perf-knob');
+  const setPerformanceMode = (enabled: boolean) => {
+    document.documentElement.classList.toggle('performance-mode', enabled);
+    performanceSwitch?.setAttribute('aria-checked', String(!enabled));
+    if (performanceKnob) performanceKnob.style.transform = !enabled ? 'translateX(20px)' : '';
+  };
+  setPerformanceMode(document.documentElement.classList.contains('performance-mode'));
+  performanceSwitch?.addEventListener('click', () => {
+    const enabled = performanceSwitch.getAttribute('aria-checked') === 'true';
+    setPerformanceMode(enabled);
+    try { localStorage.setItem('alexov_perf_mode_v6', enabled ? '1' : '0'); } catch {}
+  });
+
   applyTheme(savedTheme);
-  applyPerfMode(savedPerf);
   applyLocale(savedLang);
 
-  const syncVisibility = () => document.documentElement.classList.toggle('app-backgrounded',document.hidden);
-  document.addEventListener('visibilitychange',syncVisibility);
-  document.addEventListener('astro:before-swap',()=>document.removeEventListener('visibilitychange',syncVisibility),{once:true});
-  syncVisibility();
-  initNavigationDrawer();
+  initImageLightbox();
+  initHaptics();
   initNavigationAndDrawers();
   const profileNavigation = initProfileWallet();
+  if (__ALEXOV_PROFILE_LAB__) {
+    profileLab = initProfileLab(() => currentLocale, () => currentUserProfile?.activeRole, () => {
+      const role = profileLab?.role === undefined ? currentUserProfile?.activeRole : profileLab.role;
+      document.getElementById('modal-active-shop-role')?.replaceChildren(...(role ? [createRoleBadge(role)] : []));
+    });
+  } else {
+    initRoleShop(() => extractTelegramWebAppUser()?.initData || '', () => currentLocale, refreshCurrentProfile);
+  }
   initTelegramAuthAndProfile(profileNavigation);
   initLeaderboard();
   initGlass();
   initActivityTimer();
-  initRoleShop(() => extractTelegramWebAppUser()?.initData || '', () => currentLocale, refreshCurrentProfile);
   fetchMaintenanceStatusFromServer();
   initProductGallery();
   initCustomTuning();
   initYouTubePlaylist();
   initOrderModal();
   const locale = () => currentLocale;
+  renderCatalog(locale());
   const reloadCatalog = () => refreshCatalog(locale);
-  void reloadCatalog().catch(() => {});
+  void reloadCatalog().then(async () => {
+    const params = new URLSearchParams(window.location.search);
+    const launch = extractTelegramWebAppUser()?.startParam
+      || params.get('tgWebAppStartParam') || params.get('start_param') || '';
+    if (!/^(product|order)_[a-z0-9][a-z0-9-]{0,63}$/.test(launch)) return;
+    const openOrder = launch.startsWith('order_');
+    let productId = launch.slice(openOrder ? 'order_'.length : 'product_'.length);
+    if (/^\d{1,16}$/.test(productId)) {
+      const response = await fetch(`/api/catalog/broadcast/${productId}`);
+      if (!response.ok) return;
+      productId = (await response.json()).productId;
+    }
+    const card = Array.from(document.querySelectorAll<HTMLElement>('[data-product-card]'))
+      .find(element => element.dataset.productId === productId);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('broadcast-product-target');
+    if (openOrder) {
+      await fetchMaintenanceStatusFromServer();
+      if (!serverMaintenanceEnabled) {
+        card.querySelector<HTMLButtonElement>('.open-order-modal-btn, [data-open-order]')?.click();
+      }
+    }
+    window.setTimeout(() => card.classList.remove('broadcast-product-target'), 5000);
+  }).catch(() => {});
   let subscriberRefreshPending = false;
   const updateSubscribers = async () => {
     if (document.hidden || subscriberRefreshPending) return;
@@ -2076,12 +2426,17 @@ function bootstrapApp() {
     }
   };
   void updateSubscribers();
-  const subscriberTimer = window.setInterval(updateSubscribers, 5 * 60_000);
+  const subscriberTimer = window.setInterval(updateSubscribers, 60_000);
   document.addEventListener('visibilitychange', updateSubscribers);
   document.addEventListener('astro:before-swap', () => {
     window.clearInterval(subscriberTimer);
     document.removeEventListener('visibilitychange', updateSubscribers);
   }, { once: true });
+  initSubscriberEditor(
+    () => extractTelegramWebAppUser()?.initData || '',
+    () => currentUserProfile?.isAdmin === true,
+    locale,
+  );
   watchCatalogAdmin(() => extractTelegramWebAppUser()?.initData || '', reloadCatalog);
   initTerms(() => currentLocale, () => extractTelegramWebAppUser()?.initData || '');
 }

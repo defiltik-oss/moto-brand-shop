@@ -1,0 +1,92 @@
+{
+  "tops": [
+    "jacket",
+    "hoodie",
+    "tee",
+    "track",
+    "goth",
+    "print",
+    "zip",
+    "puffer"
+  ],
+  "pants": [
+    "cargo",
+    "shorts",
+    "baggy",
+    "track",
+    "goth",
+    "classic",
+    "black",
+    "washed"
+  ],
+  "shoes": [
+    "boots",
+    "j1",
+    "j2",
+    "j3",
+    "j4",
+    "runner",
+    "stripes",
+    "skate"
+  ],
+  "extras": [
+    "santa",
+    "beanie",
+    "bucket",
+    "hood",
+    "glasses",
+    "mask",
+    "chain",
+    "mittens"
+  ],
+  "faces": [
+    "chill",
+    "happy",
+    "hype",
+    "bold",
+    "left",
+    "right",
+    "surprised",
+    "wink"
+  ],
+  "uniforms": [
+    "suit",
+    "vest",
+    "patrol",
+    "bomber",
+    "fleece",
+    "gothic",
+    "trackcoat",
+    "parka"
+  ],
+  "gear": [
+    "helmet",
+    "cap",
+    "skull",
+    "bandana",
+    "moto",
+    "winter",
+    "fingerless",
+    "santa-gloves"
+  ],
+  "street": [
+    "combat",
+    "tactical",
+    "beret",
+    "baseball",
+    "plaid",
+    "visor",
+    "driving",
+    "armored"
+  ],
+  "sets": [
+    "santa",
+    "patrol",
+    "combat",
+    "service",
+    "tactical",
+    "tee",
+    "plaid",
+    "festive"
+  ]
+}

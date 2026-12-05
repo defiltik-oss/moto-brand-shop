@@ -1,6 +1,6 @@
 ---
-import { SITE_CONFIG } from '../data/config';
-const featured = SITE_CONFIG.videos[0];
+import { VIDEOS } from '../data/config';
+const featured = VIDEOS[0];
 ---
 
 <section id="media" class="py-12 md:py-20 px-4 sm:px-6 relative">
@@ -23,6 +23,7 @@ const featured = SITE_CONFIG.videos[0];
       <!-- Active Featured Video Stage (7 Cols) -->
       <div class="lg:col-span-7">
         <div class="liquid-glass-elevated rounded-2xl overflow-hidden h-full flex flex-col justify-between p-4 sm:p-5">
+          <div id="yt-player-slot" class="aspect-video">
           <div
             id="yt-player-stage"
             data-yt-player-container
@@ -57,7 +58,7 @@ const featured = SITE_CONFIG.videos[0];
 
               <!-- Top Meta Overlay -->
               <div class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                <span id="yt-stage-badge" class="liquid-pill px-2.5 py-1 rounded-md font-mono text-[10px] uppercase tracking-[0.08em] text-white" data-i18n="video.v1.badge">
+                <span id="yt-stage-badge" class="liquid-pill px-2.5 py-1 rounded-md font-mono text-[10px] uppercase tracking-[0.08em] text-white" data-i18n={`video.${featured.id}.badge`}>
                   {featured.badgeUk}
                 </span>
               </div>
@@ -65,13 +66,18 @@ const featured = SITE_CONFIG.videos[0];
 
             <!-- Dynamic Iframe Mount Container -->
             <div id="yt-iframe-mount" class="w-full h-full"></div>
+            <div id="yt-window-actions" hidden>
+              <button type="button" id="yt-window-return">До відео</button>
+              <button type="button" id="yt-window-close" aria-label="Закрити плеєр">×</button>
+            </div>
+          </div>
           </div>
 
           <!-- Stage Caption & Controls Bar -->
           <div class="pt-4 mt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div class="min-w-0">
               <span class="font-mono text-[10px] uppercase tracking-[0.12em] block mb-1 text-muted" data-i18n="youtube.nowPlaying">Обраний випуск</span>
-              <h3 id="yt-stage-title" class="text-[15px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-snug text-fg break-words" data-i18n="video.v1.title">
+              <h3 id="yt-stage-title" class="text-[15px] sm:text-[17px] font-semibold tracking-[-0.02em] leading-snug text-fg break-words" data-i18n={`video.${featured.id}.title`}>
                 {featured.titleUk}
               </h3>
             </div>
@@ -80,7 +86,7 @@ const featured = SITE_CONFIG.videos[0];
                 type="button"
                 id="yt-fullscreen-btn"
                 class="btn-secondary h-10 px-3.5 rounded-xl text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                title="На весь екран"
+                aria-label="На весь екран"
               >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
@@ -89,7 +95,7 @@ const featured = SITE_CONFIG.videos[0];
               </button>
               <a
                 id="yt-stage-cta"
-                href={`https://youtu.be/${featured.youtubeId}`}
+                href={`${featured.url}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-primary h-10 px-4 rounded-xl text-[12px] inline-flex items-center justify-center gap-2 shrink-0"
@@ -106,11 +112,14 @@ const featured = SITE_CONFIG.videos[0];
 
       <!-- Video Feed List (5 Cols) -->
       <div class="lg:col-span-5 flex flex-col justify-between gap-3">
-        {SITE_CONFIG.videos.map((v, idx) => (
+        {VIDEOS.map((v, idx) => (
           <button
             type="button"
+            hidden={idx === 0}
             data-yt-id={v.youtubeId}
             data-yt-thumb={v.thumb}
+            data-yt-url={v.url}
+            data-yt-start={v.start}
             data-i18n-title-key={`video.${v.id}.title`}
             data-i18n-badge-key={`video.${v.id}.badge`}
             class={`yt-playlist-item liquid-glass rounded-xl p-3 flex items-center gap-3.5 text-left transition-all cursor-pointer min-w-0 ${idx === 0 ? 'active' : ''}`}
@@ -119,7 +128,7 @@ const featured = SITE_CONFIG.videos[0];
               <img src={v.thumb} alt={v.titleUk} class="w-full h-full object-cover" loading="lazy" />
               <div class="absolute inset-0 bg-black/30 flex items-center justify-center">
                 <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/80 text-white">
-                  0{idx + 1}
+                  {String(v.number).padStart(2, '0')}
                 </span>
               </div>
             </div>
@@ -143,6 +152,27 @@ const featured = SITE_CONFIG.videos[0];
 </section>
 
 <style>
+  .yt-playlist-item[hidden], #yt-window-actions[hidden], #yt-window-return[hidden] { display: none !important; }
+  #yt-player-slot, #yt-player-stage { min-height: 200px; }
+  #yt-player-stage { width: 100%; }
+  #yt-player-stage[data-player-window] { display: flex; flex-direction: column; background: #101319; padding: 0; }
+  #yt-player-stage[data-player-window] #yt-iframe-mount { flex: 1; min-height: 0; }
+  #yt-player-stage[popover] { position: fixed; margin: 0; }
+  #yt-player-stage[data-player-window='mini'] {
+    inset: auto max(12px, env(safe-area-inset-right)) calc(5.9rem + env(safe-area-inset-bottom, 0px)) auto;
+    width: min(343px, calc(100% - 24px)); aspect-ratio: auto;
+    box-shadow: 0 14px 40px #000a;
+  }
+  #yt-player-stage[data-player-window='mini'] #yt-iframe-mount { min-height: 200px; }
+  #yt-iframe-mount { position: relative; }
+  #yt-iframe-mount :global(iframe) { position: absolute; inset: 0; }
+  #yt-player-stage[data-player-window='full'] {
+    inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
+    border-radius: 0; border: 0; background: #080a0e; padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  }
+  #yt-window-actions { display: flex; align-items: center; justify-content: space-between; padding-inline: .65rem; color: white; }
+  #yt-window-actions button { min-height: 44px; min-width: 44px; }
+  #yt-window-close { margin-inline-start: auto; font-size: 1.45rem; }
   .yt-playlist-item.active {
     background: var(--lg-fill-hover);
     border-color: var(--c-border-strong) !important;

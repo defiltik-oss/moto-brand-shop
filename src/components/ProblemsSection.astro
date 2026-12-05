@@ -107,11 +107,16 @@ const faqs = [
             <div class="relative w-full max-h-[300px] rounded-xl overflow-hidden flex items-center justify-center bg-black/50 p-2 border border-white/10">
               <img
                 src="/problem-1.1.png"
+                data-lightbox
+                role="button"
+                tabindex="0"
+                aria-label="Збільшити інструкцію Face ID"
                 alt="Інструкція iOS Face ID для Фото"
                 loading="lazy"
                 decoding="async"
                 class="max-h-[275px] w-auto object-contain rounded-lg"
               />
+              <span aria-hidden="true" class="pointer-events-none absolute right-3 top-3 rounded-full border border-white/30 bg-black/55 px-2 py-1 text-xs text-white backdrop-blur-md">⤢</span>
             </div>
             <p class="font-mono text-[10.5px] text-center text-muted mt-2.5" data-i18n="support.iosImgCaption">
               Наочна інструкція: вимкнення запиту Face ID для застосунку «Фото» в iOS

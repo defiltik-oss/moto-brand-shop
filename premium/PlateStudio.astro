@@ -1,0 +1,100 @@
+---
+import './plateFonts.css';
+import {stormOutline, stormBrand} from './storm-spec.mjs';
+import stormBlack from './storm-front-black.png';
+import stormWhite from './storm-front-white.png';
+import {printablePath} from './plateBounds';
+import spec from './plate.json';
+import black from './plate-black.png';
+import {emblems} from './emblems';
+import white from './plate-front-white.png';
+import front from './plate-front-black.png';
+const {english,embedded=false,storm=false}=Astro.props;
+const baseBlack=storm?stormBlack:front;
+const baseWhite=storm?stormWhite:white;
+const boundary=storm?'M'+stormOutline.map(point=>point.join(' ')).join('L')+'Z':printablePath;
+const t=(uk:string,en:string)=>english?en:uk;
+---
+{!embedded && <article id="plate-studio" class="product studio-card">
+ <div><h2>{t('Твоя табличка','Your number plate')}</h2><p>{t('Твій номер і підпис на справжній основі Alexov.','Your number and signature on an Alexov blank.')}</p><button data-open="editor">{t('Створити макет','Design your plate')} · {spec.basePrice} ₴</button> <button class="secondary" data-open="plate-info">{t("Докладніше","Learn more")}</button></div>
+ <div class="plate-cover" style={'--shape:url('+black.src+')'}><small>ALEXOV</small><b>095</b><span>STREET TEAM</span></div>
+</article>}
+{!embedded && <dialog id="plate-info"><button class="close" aria-label={t("Закрити","Close")}>×</button><h2>{t("Кастомна табличка","Custom plate")}</h2><p>{t("Обери основу, додай номер, підпис і одну емблему. Перевір макет у 3D перед замовленням. Усі налаштування входять у 500 ₴.","Choose a base, number, signature and emblem. Review your design in 3D before ordering. All options are included in ₴500.")}</p><button data-open="editor">{t("Створити макет","Design your plate")}</button></dialog>}
+<dialog id="editor" class:list={[embedded && "glass-modal"]} data-storm={storm||undefined} data-embedded={embedded||undefined} aria-labelledby="editor-title"><header class="studio-header"><h2 id="editor-title">{t('Майстерня табличок','Plate studio')}</h2><button type="button" class="close" aria-label={t('Закрити','Close')}>×</button></header>
+ <form id="plate-form"><div class="workbench"><div class="plate-stage"><div id="orbit-view" hidden></div><svg id="plate-art" viewBox="0 0 500 500" aria-label={t('Макет таблички','Plate layout')}>
+ <defs><mask id="blank-mask" style="mask-type:alpha"><image id="blank-source" width="500" height="500" href={baseBlack.src} data-black={baseBlack.src} data-white={baseWhite.src}/></mask></defs>
+ <g mask="url(#blank-mask)"><image id="plate-surface" href={baseBlack.src} width="500" height="500"/><path id="safe-edge" d={boundary} fill="none" stroke="#6c9bd4" stroke-width="1.5" stroke-dasharray="5 4"/><text id="plate-brand" x={storm ? stormBrand.x : 250} y={storm ? stormBrand.y : 111} dominant-baseline={storm ? "central" : undefined} text-anchor="middle" font-family="Arial" font-weight="900" font-size={storm ? stormBrand.size : 18} textLength={storm ? stormBrand.width : 114} lengthAdjust="spacingAndGlyphs">ALEXOV</text>{['number','nick','mark'].map(key=><g data-layer={key}><rect data-hit fill="transparent"/><text text-anchor="middle" dominant-baseline="central"></text></g>)}</g><path id="snap-guide" d="M250 123V384" stroke="#1e87ed" stroke-dasharray="4 3" visibility="hidden"/><g id="selection" stroke="#0071e3" fill="white"><rect fill="transparent" pointer-events="none" stroke-dasharray="4 3"/>{["scale","width","height","rotate","delete"].map(mode=><g data-handle={mode}><circle r="19" stroke="none" fill="transparent"/><circle r="11"/><text text-anchor="middle" y="4" fill="#006acf" stroke="none" font-size="12">{({scale:"⤡",width:"↔",height:"↕",rotate:"↻",delete:"×"})[mode]}</text></g>)}</g></svg></div><label class="zoom">2D <input aria-label={t("Масштаб","Zoom")} id="zoom" type="range" min="85" max="180" value="100"/> <output id="zoom-value">100%</output></label><button type="button" id="view-toggle" aria-pressed="false">{t("Переглянути в 3D","View in 3D")}</button><button type="button" id="view-reset" hidden>{t("Скинути ракурс","Reset view")}</button><small id="edge-note" role="status"></small><small id="view-status" role="status"></small></div>
+
+ <div class="tools">
+ <section data-page="0"><h3>{t('Основа та написи','Base and lettering')}</h3><div class="choices">{['black','white'].map((color,i)=><label><input type="radio" name="base" value={color} checked={!i}/><span>{i?t('Біла · чорний текст','White · black text'):t('Чорна · білий текст','Black · white text')}</span></label>)}</div></section>
+ {['number','nick'].map((key,i)=><section data-page={i+1}><label>{i?t('Підпис · до 24 символів','Signature · up to 24 characters'):t('Номер · до трьох цифр','Number · up to three digits')}<input name={key} value={i?'STREET TEAM':'095'} maxlength={i?24:3} inputmode={i?'text':'numeric'} autocomplete="off"/></label>
+ <div class="choices samples">{spec.fonts.map((f,j)=><label><input type="radio" name={i?'nickFont':'font'} value={f} checked={!j}/><span data-face={f} data-sample={key}>{i?'STREET TEAM':'095'}</span></label>)}</div></section>)}
+ <section data-page="3"><h3>{t('Графіка','Graphic')}</h3><div class="choices">{['',...spec.stickers.filter(mark=>!['Z','D','TP'].includes(mark))].map((m,i)=><label><input type="radio" name="mark" value={m} checked={!i}/><span class="emblem">{m&&<img src={emblems[m]} alt=""/>}{m?<span class="sr-emblem">{m}</span>:t("Без графіки","None")}</span></label>)}</div></section>
+ <details id="layer-tools"><summary>{t('Розмір і положення','Size and position')}</summary>
+ {[[t('По горизонталі','Horizontal'),'x',4,96],[t('По вертикалі','Vertical'),'y',23,85],[t('Ширина','Width'),'width',50,500],[t('Висота','Height'),'height',50,500],[t('Поворот','Rotation'),'angle',-180,180]].map(([label,key,min,max])=><label>{label} <output data-for={key}></output><input type="range" name={String(key)} min={min} max={max}/></label>)}
+ <button type="button" class="secondary" id="restore-layer">{t('Скинути зміни шару','Reset layer')}</button><button type="button" class="secondary" id="clear-layer">{t('Прибрати','Remove')}</button></details>
+ <section data-page="4"><h3>{t('Твій макет','Your design')}</h3><dl id="design-summary"></dl><strong>{t('Разом','Total')} · {spec.basePrice} ₴</strong></section>
+ <button type="submit">{embedded?t('Оформити замовлення','Continue to checkout'):t('Додати в кошик','Add to bag')} · {spec.basePrice} ₴</button></div></form></dialog>
+<style>
+.steps,.choices{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.steps button{background:#f5f5f7;color:#333;padding:6px 9px;font-size:13px}.steps [aria-current="step"]{background:#202023;color:white}.choices label{position:relative;margin:0}.choices input{position:absolute;opacity:0;width:1px}.choices span{display:block;background:#f5f5f7;padding:12px;border-radius:13px}.choices input:checked+span,.choices input:focus-visible+span{box-shadow:inset 0 0 0 2px #0071e3}.samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.samples span{overflow:hidden;text-overflow:ellipsis;text-align:center;white-space:nowrap;font-size:18px}.tools>section,.tools>details{grid-column:1/-1}#orbit-view{height:min(32dvh,280px);touch-action:none}.workbench button{background:white;color:#222;padding:5px 13px;margin:4px}.workbench small{display:block}.tools output{float:right}#design-summary{display:grid;grid-template-columns:auto 1fr;gap:6px}#design-summary dd{text-align:right}
+
+.studio-card .plate-cover{position:relative;width:min(84vw,360px);aspect-ratio:1;mask:var(--shape) center/contain no-repeat;background:linear-gradient(145deg,#373739,#161618);display:flex;align-items:center;justify-content:center;flex-direction:column;color:white;margin:auto}.plate-cover b{font:italic 900 clamp(72px,9vw,110px)/1 Arial,sans-serif}.plate-cover span{letter-spacing:.2em;font-weight:800}
+#editor{max-height:94dvh}.workbench{position:sticky;top:0;z-index:1;border-radius:18px;background:#f5f5f7;text-align:center}.workbench svg{display:block;height:min(32dvh,280px);max-width:100%;margin:auto;filter:drop-shadow(0 4px 5px #0003);touch-action:none;user-select:none}.tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 0}.tools label{font-size:14px}.tools fieldset,.tools>button{grid-column:1/-1}.tools fieldset{border:0;padding:0;margin:0}.tools fieldset label{display:block}.tools input[type=range]{padding:0}.tools input,.tools select{margin-top:4px}.tools fieldset legend{font-weight:650}.studio-card .plate-cover{flex-shrink:0}
+
+#editor{width:min(100%,940px)}.workbench{z-index:1;padding:4px;overflow:hidden}.workbench svg,#orbit-view{width:100%;height:clamp(180px,34dvh,380px)}.zoom{display:inline-flex;align-items:center;gap:6px;font-size:12px}.zoom input{width:78px;padding:0}.tools>section{padding:12px 0}.samples{grid-template-columns:repeat(2,minmax(0,1fr))}.samples span{padding:12px 4px;text-overflow:clip;display:grid;place-items:center;min-height:45px}.emblem img{display:block;width:100%;height:42px;object-fit:contain}.choices:has(.emblem){display:grid;grid-template-columns:repeat(3,1fr)}.choices .emblem{height:76px;background:#202023;color:white;text-align:center;font-size:12px}.workbench{align-self:start}.studio-card{background:#f5f5f7}#plate-studio+.product{background:white}#plate-art [data-handle]{cursor:grab;stroke-width:2}.tools label:has(>input[type=range]){display:block}.tools summary{color:#1d1d1f;background:#f5f5f7}
+@media(min-width:740px){#plate-form{display:grid;grid-template-columns:1.1fr 1fr;gap:24px}.workbench{top:48px}.workbench svg,#orbit-view{height:390px}}
+.choices .sr-emblem{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}.choices .emblem{display:grid;place-items:center;height:66px}.emblem img{height:48px;width:100%;max-width:98px}.workbench svg,#orbit-view{height:clamp(205px,37dvh,400px)}#edge-note{color:#845000}.workbench .zoom[hidden]{display:none}#design-summary{background:#f5f5f7;border-radius:16px;padding:16px;row-gap:10px}#design-summary dt{color:#6e6e73}
+#editor{border-radius:0;background:#fff}#editor .workbench{border-radius:0;box-shadow:0 -16px 0 16px white}#plate-art [data-layer]{cursor:move}#plate-art [data-handle=delete]{stroke:#bc302c}#plate-form [data-page]{scroll-margin-top:calc(37dvh + 105px)}@media(min-width:740px){#plate-form [data-page]{scroll-margin-top:72px}}
+
+.plate-stage{position:relative;overflow:hidden}.plate-stage[data-orbit] svg{position:absolute;inset:0;width:500px;height:500px;max-width:none;transform-origin:0 0;filter:none;pointer-events:none}.plate-stage[data-orbit] :is(#plate-surface,#plate-brand,[data-layer] text,[data-layer] image){visibility:hidden}.plate-stage[data-orbit] [data-hit]{pointer-events:all}.plate-stage[data-orbit] [data-handle]{pointer-events:all}#editor[data-embedded]{color:var(--c-fg,#fff);background:var(--c-bg,#17171d);border:1px solid var(--c-divider);padding:0 clamp(12px,3vw,28px) 20px;max-height:94dvh;overscroll-behavior:contain}#editor[data-embedded]::backdrop{background:#0009}#editor[data-embedded] :is(.workbench,#design-summary,.choices span){background:var(--c-surface,#262630);color:inherit}#editor[data-embedded] .choices .emblem{background:#202023}#editor[data-embedded] .workbench{box-shadow:none;top:44px}#editor[data-embedded] .close{position:sticky;top:0;z-index:3;display:block;margin-left:auto}#editor[data-embedded] button{padding:.55rem .85rem;border-radius:999px;background:var(--c-surface,#30303c);color:inherit}#editor[data-embedded] .workbench button{color:inherit}#editor[data-embedded] .tools :is(input:not([type=radio]),summary){max-width:100%;background:var(--c-surface,#30303c);color:inherit;padding:6px}#editor[data-embedded] .tools button[type=submit]{background:var(--c-surface);color:inherit}
+
+.plate-stage:not([data-orbit])>svg{transform:none!important;visibility:visible!important}
+.plate-stage[data-orbit] svg [data-layer] rect{visibility:inherit}
+.plate-stage[data-orbit] svg #safe-edge{pointer-events:none}
+.plate-stage[data-orbit] #plate-art{z-index:1}
+
+
+#editor[data-embedded]{inset:0;margin:auto;width:min(calc(100% - 20px),940px);overflow:auto;border-radius:20px}
+#editor[data-embedded] .workbench{background:var(--c-surface);border-radius:14px}
+:global(html:not(.performance-mode)) #editor[data-embedded]{background:color-mix(in srgb,var(--c-surface) 86%,transparent)}
+#editor[data-embedded] .close{background:var(--c-surface)}
+
+#editor .studio-header{display:flex;position:sticky;top:0;z-index:4;align-items:center;justify-content:space-between;gap:1rem;background:var(--c-surface,#fff);padding:10px 0 12px}
+#editor .studio-header h2{font-size:clamp(19px,4vw,29px);line-height:1.2;margin:0;letter-spacing:-.025em}
+#editor .studio-header .close{margin:0;position:static;display:grid;place-items:center;inline-size:44px;block-size:44px;padding:0;flex-shrink:0}
+#editor[data-embedded] .workbench{position:relative;top:auto;margin-block:8px 12px}
+#editor[data-embedded] .tools{gap:14px}
+#editor[data-embedded] .tools>section,#editor[data-embedded] .tools>details{padding:15px;border:1px solid var(--c-divider);border-radius:17px;background:var(--c-surface)}
+#editor[data-embedded] .tools h3{margin:0 0 .6rem}
+#editor[data-embedded] input:is([name=number],[name=nick]){display:block;width:100%;min-height:44px;text-align:center;border:1px solid var(--c-divider);border-radius:12px}
+:global(html:not(.performance-mode)) #editor[data-embedded] :is(.tools>section,.tools>details,#design-summary,.workbench){background:color-mix(in srgb,var(--c-surface) 72%,transparent);backdrop-filter:blur(12px)}
+.plate-stage[data-orbit] #safe-edge{visibility:hidden}
+#editor[data-embedded] #plate-art{height:clamp(160px,32dvh,330px)}
+#editor[data-embedded] .plate-stage[data-loading] #orbit-view{position:absolute;inset:0;height:100%;pointer-events:none;visibility:hidden}
+#editor[data-embedded] #orbit-view{height:clamp(160px,32dvh,330px)}
+@media(min-width:740px){#editor[data-embedded] .workbench{position:sticky;top:66px}}
+
+#editor[data-embedded][open]{display:flex;flex-direction:column;height:min(94dvh,900px);overflow:hidden}
+#editor[data-embedded] .studio-header{flex:none;padding-inline:10px;border-radius:14px}
+#editor[data-embedded] #plate-form{display:grid;grid-template-rows:auto minmax(0,1fr);flex:1;min-height:0}
+#editor[data-embedded] .tools{min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding-inline:2px}
+#editor[data-embedded] .workbench{position:relative;top:0;margin:4px 0}
+#editor[data-embedded] .plate-stage[data-orbit] #plate-art{inset:0 auto auto 0;width:500px;height:500px;max-width:none;max-height:none;margin:0;transform-origin:0 0}
+.plate-stage[data-orbit] :global([data-layer] image){visibility:hidden;pointer-events:none}
+:global(html:not(.performance-mode)) #editor[data-embedded] :is(.studio-header,.workbench,.tools>section,.tools>details,.choices label>span,#design-summary,.tools summary,button){
+ background:linear-gradient(145deg,var(--glass-highlight),transparent 48%,var(--glass-diffusion)),color-mix(in srgb,var(--c-surface) 56%,transparent);
+ box-shadow:inset 0 1px var(--glass-rim),inset 0 -1px var(--glass-edge);
+ backdrop-filter:var(--glass-filter,blur(16px));border-radius:16px
+}
+#editor[data-embedded] .choices input:checked+span{outline:2px solid #278dff;outline-offset:-2px}
+@media(min-width:740px){#editor[data-embedded] #plate-form{grid-template-rows:minmax(0,1fr)}}
+@media(max-height:550px){#editor[data-embedded] #orbit-view{height:30dvh}}
+:global(body:has([data-holiday-editor]) .fardriver-switches .product-view-switch){width:min(100%,10.5rem)}
+:global(body:has([data-holiday-editor]) .fardriver-switches .product-view-switch button){min-height:1.75rem}
+
+#editor[data-embedded] .studio-header{position:absolute;inset:8px 8px auto auto;padding:0;background:none;box-shadow:none;backdrop-filter:none}
+#editor[data-embedded] .studio-header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#editor[data-embedded] .tools{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 35%,transparent) transparent;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+#editor[data-embedded] #edge-note{color:var(--c-fg);font-size:12px}
+:global(html:not(.performance-mode)) #editor[data-embedded] :is(.studio-header .close,.workbench button,.tools button){background:linear-gradient(145deg,var(--glass-highlight),transparent 48%,var(--glass-diffusion)),color-mix(in srgb,var(--c-surface) 65%,transparent);backdrop-filter:var(--glass-filter,blur(16px));box-shadow:inset 0 1px var(--glass-rim),inset 0 -1px var(--glass-edge)}
+</style>
